@@ -1,6 +1,6 @@
 # PEFEX — Portable Encrypted File Exchange
 
-**[Open PEFEX][pefex-app]**
+**TL;DR:** [Open PEFEX][pefex-app] to encrypt and share files as a single HTML file that can be decrypted offline, with no account or installation needed.
 
 [pefex-app]: https://alecalanis.github.io/pefex/pefex.html
 

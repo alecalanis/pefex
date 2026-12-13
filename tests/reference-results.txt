@@ -1,0 +1,8 @@
+test_bad_password (__main__.ReferenceTests.test_bad_password) ... ok
+test_five_layers (__main__.ReferenceTests.test_five_layers) ... ok
+test_standard (__main__.ReferenceTests.test_standard) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.718s
+
+OK

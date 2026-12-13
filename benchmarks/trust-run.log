@@ -1,0 +1,6 @@
+{"sizeMiB":1,"layers":1,"outputBytes":2484458,"recoveryMs":199,"signMs":6,"verifyMs":5,"maxProcessRssMiB":83}
+{"sizeMiB":1,"layers":2,"outputBytes":3437678,"recoveryMs":387,"signMs":6,"verifyMs":5,"maxProcessRssMiB":129}
+{"sizeMiB":10,"layers":1,"outputBytes":15067566,"recoveryMs":410,"signMs":23,"verifyMs":28,"maxProcessRssMiB":205}
+{"sizeMiB":10,"layers":2,"outputBytes":16020982,"recoveryMs":741,"signMs":24,"verifyMs":23,"maxProcessRssMiB":277}
+{"sizeMiB":32,"layers":1,"outputBytes":45826266,"recoveryMs":751,"signMs":82,"verifyMs":83,"maxProcessRssMiB":548}
+{"sizeMiB":32,"layers":2,"outputBytes":46780150,"recoveryMs":1239,"signMs":89,"verifyMs":117,"maxProcessRssMiB":529}

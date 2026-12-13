@@ -1,0 +1,26 @@
+# Generated standalone app copies; retain the distribution checksum.
+/dist/pefex.html
+/pefex-[0-9]*.html
+
+# Test outputs; retain the frozen fixtures under tests/fixtures/legacy/.
+/tests/fixtures/five-layer.pefex.html
+/tests/fixtures/standard.pefex.html
+/tests/fixtures/signature-data.bin
+/tests/fixtures/signature-js.json
+/playwright-report/
+/test-results/
+
+# Regenerated benchmark outputs; retain historical results and logs.
+/benchmarks/results.csv
+/benchmarks/results.json
+/benchmarks/trust-results.json
+
+# Local dependencies, caches, and configuration.
+/node_modules/
+__pycache__/
+*.py[cod]
+/.venv/
+/.pytest_cache/
+/.aws/
+/.env
+/.env.*

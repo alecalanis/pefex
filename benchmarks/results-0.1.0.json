@@ -1,0 +1,118 @@
+{
+  "runtime": "v22.16.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "repeats": 3,
+  "notes": "Node Web Crypto + embedded Go WASM; not browser UI. Random data, compression disabled. RSS delta is not peak memory. Warm runtime, full HTML generation and reference-like JS peeling.",
+  "rows": [
+    {
+      "sizeMiB": 1,
+      "layers": 1,
+      "outputBytes": 2450197,
+      "encryptMedianMs": 227,
+      "decryptMedianMs": 152,
+      "rssDeltaMedianMiB": 20,
+      "encryptSamplesMs": [
+        258,
+        227,
+        222
+      ],
+      "decryptSamplesMs": [
+        152,
+        148,
+        152
+      ]
+    },
+    {
+      "sizeMiB": 1,
+      "layers": 2,
+      "outputBytes": 3403377,
+      "encryptMedianMs": 410,
+      "decryptMedianMs": 297,
+      "rssDeltaMedianMiB": 5,
+      "encryptSamplesMs": [
+        443,
+        410,
+        385
+      ],
+      "decryptSamplesMs": [
+        330,
+        297,
+        287
+      ]
+    },
+    {
+      "sizeMiB": 10,
+      "layers": 1,
+      "outputBytes": 15033305,
+      "encryptMedianMs": 625,
+      "decryptMedianMs": 245,
+      "rssDeltaMedianMiB": 75,
+      "encryptSamplesMs": [
+        732,
+        625,
+        612
+      ],
+      "decryptSamplesMs": [
+        261,
+        245,
+        235
+      ]
+    },
+    {
+      "sizeMiB": 10,
+      "layers": 2,
+      "outputBytes": 15986677,
+      "encryptMedianMs": 843,
+      "decryptMedianMs": 525,
+      "rssDeltaMedianMiB": 19,
+      "encryptSamplesMs": [
+        890,
+        826,
+        843
+      ],
+      "decryptSamplesMs": [
+        480,
+        640,
+        525
+      ]
+    },
+    {
+      "sizeMiB": 32,
+      "layers": 1,
+      "outputBytes": 45792005,
+      "encryptMedianMs": 1650,
+      "decryptMedianMs": 455,
+      "rssDeltaMedianMiB": 33,
+      "encryptSamplesMs": [
+        1650,
+        1682,
+        1502
+      ],
+      "decryptSamplesMs": [
+        455,
+        484,
+        438
+      ]
+    },
+    {
+      "sizeMiB": 32,
+      "layers": 2,
+      "outputBytes": 46745845,
+      "encryptMedianMs": 2270,
+      "decryptMedianMs": 928,
+      "rssDeltaMedianMiB": 16,
+      "encryptSamplesMs": [
+        2294,
+        2175,
+        2270
+      ],
+      "decryptSamplesMs": [
+        877,
+        987,
+        928
+      ]
+    }
+  ]
+}

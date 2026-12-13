@@ -1,0 +1,2 @@
+vendor/xchacha.wasm: OK
+dist/pefex.html: OK

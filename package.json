@@ -1,0 +1,19 @@
+{
+  "name": "pefex-local",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Portable Encrypted File Exchange — experimental self-contained HTML container",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/test_core.mjs tests/test_trust.mjs && python3 tests/test_reference.py && python3 tests/test_signature.py",
+    "test:browser": "python3 tests/test_browser.py",
+    "bench": "node --expose-gc benchmarks/run.mjs",
+    "build:wasm": "sh scripts/build-wasm.sh",
+    "bench:trust": "node benchmarks/run_trust.mjs"
+  }
+}

@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: native AES-GCM known-answer: NIST empty plaintext, zero key and IV
+ok 1 - native AES-GCM known-answer: NIST empty plaintext, zero key and IV
+  ---
+  duration_ms: 5.112295
+  type: 'test'
+  ...
+# Subtest: XChaCha wasm rejects changed tag and matches known-answer generated independently
+ok 2 - XChaCha wasm rejects changed tag and matches known-answer generated independently
+  ---
+  duration_ms: 182.126751
+  type: 'test'
+  ...
+# Subtest: AES-256-GCM: chunk roundtrip, incorrect passphrase, mutated tag, truncation
+ok 3 - AES-256-GCM: chunk roundtrip, incorrect passphrase, mutated tag, truncation
+  ---
+  duration_ms: 568.317024
+  type: 'test'
+  ...
+# Subtest: XChaCha20-Poly1305: chunk roundtrip, incorrect passphrase, mutated tag, truncation
+ok 4 - XChaCha20-Poly1305: chunk roundtrip, incorrect passphrase, mutated tag, truncation
+  ---
+  duration_ms: 656.081919
+  type: 'test'
+  ...
+# Subtest: authenticated header and chunk order
+ok 5 - authenticated header and chunk order
+  ---
+  duration_ms: 298.624189
+  type: 'test'
+  ...
+# Subtest: fresh salt and nonce, keyfile mandatory
+ok 6 - fresh salt and nonce, keyfile mandatory
+  ---
+  duration_ms: 482.777324
+  type: 'test'
+  ...
+# Subtest: five layers, two AEADs, independent passwords, gzip/pad, exact clean app, nonexecuted file bytes
+ok 7 - five layers, two AEADs, independent passwords, gzip/pad, exact clean app, nonexecuted file bytes
+  ---
+  duration_ms: 1576.537859
+  type: 'test'
+  ...
+# Subtest: HTML source and CSP hash, deterministic rebuild, SHA verification
+ok 8 - HTML source and CSP hash, deterministic rebuild, SHA verification
+  ---
+  duration_ms: 425.194538
+  type: 'test'
+  ...
+# Subtest: invalid frame lengths, KDF bounds, archive traversal, random malformed input
+ok 9 - invalid frame lengths, KDF bounds, archive traversal, random malformed input
+  ---
+  duration_ms: 131.71482
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4542.815307

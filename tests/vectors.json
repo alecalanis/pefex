@@ -1,0 +1,4 @@
+{
+  "xchacha": "28dbd0ccbd9ed85e4bb21134f1cc22a7cfee8f8eca",
+  "source": "system libsodium independently generated; zero key/nonce test only, plaintext PEFEX, AAD context"
+}

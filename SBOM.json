@@ -1,0 +1,78 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 2,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "PEFEX",
+      "version": "0.2.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "pefex:scope",
+        "value": "Embedded distribution components only. Browser APIs, development/test tools and host system libraries are environmental dependencies. Manual inventory, not vulnerability scan."
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "golang.org/x/crypto",
+      "version": "v0.23.1-0.20240603234054-0b431c7de36a",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:golang/golang.org/x/crypto@v0.23.1-0.20240603234054-0b431c7de36a"
+    },
+    {
+      "type": "library",
+      "name": "Go WASM runtime and standard library",
+      "version": "1.23.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "45ce9dfe7211247544ab6f4268eb8cb5b6f3d5ae602dc3b51447b7eada99c229"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "vendor/xchacha.wasm",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2ef03688265214700f693da0085a166449ed54f97345ab87d48db74292197d26"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "dist/pefex.html",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "85efe7bdd11b5254c38083cfbcc1ae4149a2cc15ba79762e8721a07a2b2821ff"
+        }
+      ]
+    }
+  ]
+}

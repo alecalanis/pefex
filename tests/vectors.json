@@ -1,4 +1,39 @@
 {
   "xchacha": "28dbd0ccbd9ed85e4bb21134f1cc22a7cfee8f8eca",
-  "source": "system libsodium independently generated; zero key/nonce test only, plaintext PEFEX, AAD context"
+  "source": "system libsodium independently generated; zero key/nonce test only, plaintext PEFEX, AAD context",
+  "argon2id": "6904f1422410f8360c6538300210a2868f5e80cd88606ec7d6e7e93b49983cea",
+  "argon2idSource": "argon2-cffi 25.1.0; password 32 bytes of 0x01, salt 32 bytes of 0x02, 65536 KiB, t=3, p=4, v=19, no secret or associated data",
+  "argon2idInvalidHeaders": [
+    {
+      "kdfVersion": 16
+    },
+    {
+      "memoryKiB": 131073
+    },
+    {
+      "memoryKiB": 65537
+    },
+    {
+      "passes": 2
+    },
+    {
+      "lanes": 5
+    },
+    {
+      "iter": 600000
+    },
+    {
+      "kdf": "PBKDF2-SHA256",
+      "iter": 600000
+    }
+  ],
+  "argon2idReference": {
+    "source": "https://github.com/P-H-C/phc-winner-argon2/blob/20190702/src/test.c",
+    "password": "password",
+    "salt": "somesalt",
+    "memorySize": 256,
+    "iterations": 2,
+    "parallelism": 2,
+    "hex": "6d093c501fd5999645e0ea3bf620d7b8be7fd2db59c20d9fff9539da2bf57037"
+  }
 }

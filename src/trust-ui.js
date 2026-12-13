@@ -1,12 +1,12 @@
 /* Trusted recovery and optional detached signatures in the clean app only. */
 function attachTrustUI(C, bundle, pack, $) {
-  const T=makeTrust(C,{go:bundle.go,wasm:bundle.wasm});
+  const T=makeTrust(C,{kdf:bundle.kdf,aead:bundle.aead});
   const panel=document.createElement('section');
   panel.innerHTML=`<h2>Recover without executing sender code</h2><p>Use an independently trusted copy of this application. The selected HTML is read as bytes only. All embedded stages and the sender's application are ignored. You can re-encrypt recovered files using this copy.</p><label>PEFEX file <input id="recover-file" type="file"></label><button id="recover-load">Inspect container</button><div id="recover-form" hidden><p id="recover-header"></p><label>Passphrase <input id="recover-pass" type="password" autocomplete="off" maxlength="4096"></label><label id="recover-key-label">Keyfile <input id="recover-key" type="file"></label><button id="recover-unlock">Authenticate layer</button></div><p id="recover-status" class="status" role="status"></p><div id="recover-results"></div><button id="recover-migrate" hidden>Use recovered files for new encryption</button><button id="recover-clear">Clear recovery session</button>`;
   $('export').closest('section').before(panel);
   let reader=null, recovered=null, busy=false;
   function clear(){reader=null;recovered=null;$('recover-form').hidden=true;$('recover-migrate').hidden=true;$('recover-pass').value='';$('recover-key').value='';$('recover-results').replaceChildren();}
-  function header(){const h=reader.header();$('recover-header').textContent=`Layer ${h.index} of ${h.total} — ${h.alg}, ${h.kdf}, ${h.iter.toLocaleString()} iterations`; $('recover-key-label').hidden=!h.keyfile;$('recover-form').hidden=false;}
+  function header(){const h=reader.header();$('recover-header').textContent=`Layer ${h.index} of ${h.total} — ${h.alg}, ${C.kdfLabel(h)}`; $('recover-key-label').hidden=!h.keyfile;$('recover-form').hidden=false;}
   function lock(value){busy=value;for(const id of ['recover-load','recover-unlock','recover-clear','recover-migrate'])$(id).disabled=value;}
   $('recover-clear').onclick=()=>{if(busy)return;clear();$('recover-file').value='';$('recover-status').textContent='Cleared. Browser memory cannot be reliably zeroized.';};
   $('recover-load').onclick=async()=>{if(busy)return;lock(true);clear();try{reader=T.reader(await T.readFile($('recover-file').files[0]));header();$('recover-status').textContent='Container header parsed; not yet authenticated.';}catch(e){$('recover-status').textContent=e.message;}finally{lock(false);}};

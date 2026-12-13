@@ -1,6 +1,6 @@
-# Security review — implementation 0.2.0
+# Security review — engineering preview
 
-This is an author-side design/code review, **not an independent audit or penetration-test certification**. Core test evidence is in `tests/`. Browser execution is blocked by environment policy, so browser security boundaries remain unverified in a real runtime here.
+This is an author-side design/code review, **not an independent audit or penetration-test certification**. The table below records the 0.2.0 baseline; see the addenda for updates and current 0.2.1 evidence.
 
 | ID | Severity / status | Finding | Action |
 |---|---|---|---|
@@ -33,3 +33,11 @@ Release criteria: remove PFX-04/05/06 blockers or explicitly revise product requ
 - PFX-18 (medium, partially mitigated): New trusted recovery bypasses all sender executable fields, including authenticated hostile stages; core tests prove data recovery/migration. UI execution remains unverified. Migration does not retain old expiry or metadata policy; fresh configuration is required.
 - PFX-08 resource evidence: separate-process lifetime RSS reached 529–548 MiB with 32 MiB inputs; this includes all benchmark operations, not isolated browser peak. Keep size limits; implement genuine bounded streaming before raising limits.
 - Current test evidence: 18 Node and 7 Python tests passed, six browser methods blocked by managed local URL policy; see tests/results-0.2.txt and browser-results-0.2.txt. Old logs preserved as historical evidence. Same-toolchain HTML/WASM rebuild matched both digests. No independent audit or dependency vulnerability scan.
+
+## 0.2.1 review addendum
+
+- **PFX-04:** Argon2id is now the default. PBKDF2 compatibility still lacks memory hardness. Known-answer and interop tests pass; mobile performance validation remains open.
+- **PFX-05:** The obsolete Go XChaCha runtime was replaced. The new crypto packages have pinned source and artifact hashes, verified provenance with documented limits, and a point-in-time OSV check. This does not establish an audit of exact releases or integration.
+- **PFX-06 / PFX-14 / PFX-18:** Desktop offline file flows passed on Chromium, Firefox, and WebKit, including CSP-negative assertions and exact migrated output recovery. No physical mobile validation. CSP is still defense in depth, not isolation from hostile sender code.
+- **PFX-08 / PFX-15:** Limits are enforced before KDF invocation, and bounded parser fuzzing was run. A hostile header can still request allowed expensive work. The app is not a streaming implementation and browser peak RSS is unmeasured.
+- **Still required:** Independent assessment, physical-device results, owner-controlled release signing and authenticated fingerprint, monitored private disclosure channel and public release clearance. Desktop passes do not establish production suitability.

@@ -8,7 +8,7 @@ Portable encrypted file exchange: one ordinary `.pefex.html` attachment, browser
 
 **Clean app (`pefex.html`):** static HTML with encryption UI, independent verifier, container generator, stage source templates, fixed embedded crypto assets and license notices. Deterministic output from source. It can generate new encrypted containers without a network or server. It is not necessarily trustworthy simply because it is self-contained.
 
-**Container (`name.pefex.html`):** unencrypted minimal UI and bootstrap stage, shared format/crypto helpers, outer-layer public header, inert base64 ciphertext, and only the crypto runtime needed by that outer algorithm (WASM included if XChaCha). The common source includes shared helpers for both encryption and decryption, but the complete encryptor UI, packer and verifier are inside the encrypted archive. Algorithm-specific runtime for any later XChaCha stage is encrypted in the previous layer. Intermediate decryptors are separately embedded stage modules; the v1 modules reuse the common format engine. They are not independent reimplementations of the framing logic.
+**Container (`name.pefex.html`):** unencrypted minimal UI and bootstrap stage, shared format/crypto helpers, outer-layer public header, inert base64 ciphertext, and only the additional crypto code needed by the outer layer (Noble for XChaCha and embedded WASM for Argon2id). The common source includes shared helpers for both encryption and decryption, but the complete encryptor UI, packer and verifier are inside the encrypted archive. Additional crypto code for later stages is encrypted in the preceding layer. Intermediate decryptors are separately embedded stage modules; the v1 modules reuse the common format engine. They are not independent reimplementations of the framing logic.
 
 ```
 PEFEX HTML (outer script, minimal UI, inert ciphertext)
@@ -29,12 +29,12 @@ Each layer has a new 256-bit salt, independent derived 256-bit key, random nonce
 | `src/pack.js` | Deterministic app rendering; recursive layer packing; exact outer-template verification. |
 | `src/app.js` | Profile selection, credentials, file input, creation and checksum UI, independent verifier. |
 | `src/stage.js` | Credential entry, authenticate every chunk of a layer before processing; dispatch only the explicitly typed next-stage code; download original files and clean app. |
-| `src/wasm/main.go` | Small JS/WASM bridge to the vendored x/crypto AEAD, not a new cipher. |
+| `vendor/` | Pinned Argon2id WASM and Noble XChaCha20-Poly1305 plus their licenses and provenance. |
 | `src/trust.js`, `src/trust-ui.js` | Independent byte-only browser recovery, optional detached signatures and migration; never execute selected container code. |
 | `reference/signature.py` | Persistent encrypted-key detached signature CLI, independent verification. |
 | `reference/decrypt.py` | Independent data-only parser/recovery; no sender-code execution. |
 
-The build packages sources, license notices and gzip-compressed WASM. At runtime the XChaCha stage inflates the local WASM with the native DecompressionStream and instantiates it from memory. Nothing is fetched. The Go runtime is loaded from a local Blob; inner JavaScript is loaded from an authenticated Blob script, not `eval`. CSP uses a hash for the bootstrap and permits Blob scripts and WebAssembly. This is an execution policy for an honest generated page, not an external sandbox for attacker-modified HTML.
+The build packages sources, browser crypto bundles, and license notices. Argon2id instantiates the vendored WASM from inline bytes. Additional local crypto code and authenticated inner JavaScript are loaded as Blob scripts, not through the network or `eval`. CSP uses a hash for the bootstrap and permits Blob scripts and WebAssembly. This is an execution policy for an honest generated page, not an external sandbox for attacker-modified HTML.
 
 ## Execution and trust boundaries
 
@@ -49,7 +49,7 @@ A separate optional recovery path inside a trusted clean app extracts PFX1 bytes
 
 ## Security profiles
 
-Standard: AES-256-GCM, one layer. High: AES-256-GCM outside, XChaCha20-Poly1305 inside. Custom: 1–5 layers of either algorithm, user-selected PBKDF2 cost, per-layer credentials optional. Reused credentials are used for distinct salted derivations; independent passwords are strongly preferable when independent compromise resistance is required. Random 192-bit password generation is available. Keyfiles supplement a passphrase; v1 does not offer keyfile-only mode.
+Standard: AES-256-GCM, one layer. High: AES-256-GCM outside, XChaCha20-Poly1305 inside. Custom: 1–5 layers of either algorithm, per-layer Argon2id or PBKDF2 and bounded costs, per-layer credentials optional. Reused credentials are used for distinct salted derivations; independent passwords are strongly preferable when independent compromise resistance is required. Random 192-bit password generation is available. Keyfiles supplement a passphrase; v1 does not offer keyfile-only mode.
 
 ## Scope and limitations
 

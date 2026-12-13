@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {bundle,root} from '../scripts/bundle.mjs';
-const b=await bundle();vm.runInThisContext(b.core+'\n'+b.pack+'\n'+b.trust+'\n'+b.go);const C=makeCore(),P=makePack(C,b),R={go:b.go,wasm:b.wasm},T=makeTrust(C,R);
+const b=await bundle();vm.runInThisContext(b.core+'\n'+b.pack+'\n'+b.trust);vm.runInThisContext(b.kdf);vm.runInThisContext(b.aead);const C=makeCore(),P=makePack(C,b),R={kdf:b.kdf,aead:b.aead},T=makeTrust(C,R);
 const pass={password:'correct horse battery staple',keyfile:null},second={password:'another separate passphrase',keyfile:null};
 const plans=(i,total,alg='AES-256-GCM')=>({index:i,total,alg,iter:600000,reuse:false});
 const opts={compress:true,padding:false,expiry:null,manifest:{test:true}};

@@ -9,8 +9,8 @@ import {bundle,root} from '../scripts/bundle.mjs';
 const self=fileURLToPath(import.meta.url);
 if(process.argv[2]==='worker'){
  const size=Number(process.argv[3]),layers=Number(process.argv[4]);
- const b=await bundle();vm.runInThisContext(b.core+'\n'+b.pack+'\n'+b.trust+'\n'+b.go);const C=makeCore(),P=makePack(C,b),T=makeTrust(C,{go:b.go,wasm:b.wasm});
- const cred={password:'benchmark only random-like passphrase',keyfile:null};const plans=Array.from({length:layers},(_,i)=>({alg:i%2?'XChaCha20-Poly1305':'AES-256-GCM',iter:600000,index:i+1,total:layers,reuse:i>0}));const data=C.random(size*1024*1024);const html=await P.create([new File([data],'random.bin')],plans,Array(layers).fill(cred),{compress:false,manifest:{bench:true}});
+ const b=await bundle();vm.runInThisContext(b.core+'\n'+b.pack+'\n'+b.trust);vm.runInThisContext(b.kdf);vm.runInThisContext(b.aead);const C=makeCore(),P=makePack(C,b),T=makeTrust(C,{kdf:b.kdf,aead:b.aead});
+ const cred={password:'benchmark only random-like passphrase',keyfile:null};const plans=Array.from({length:layers},(_,i)=>({alg:i%2?'XChaCha20-Poly1305':'AES-256-GCM',kdf:'Argon2id',kdfVersion:19,memoryKiB:65536,passes:3,lanes:4,index:i+1,total:layers,reuse:i>0}));const data=C.random(size*1024*1024);const html=await P.create([new File([data],'random.bin')],plans,Array(layers).fill(cred),{compress:false,manifest:{bench:true}});
  const t=performance.now(),reader=T.reader(html);let result;for(let i=0;i<layers;i++)result=await reader.unlock(cred);const recoveryMs=performance.now()-t;
  if(!result.done||C.hex(await C.hash(data))!==C.hex(await C.hash(result.archive.files[0].bytes)))throw Error('Recovery mismatch');
  const k=await T.generate(),ts=performance.now(),sig=await T.sign(html,k),signMs=performance.now()-ts,fp=await T.fingerprint(C.un64(sig.publicKey)),tv=performance.now(),verification=await T.verify(html,sig,fp),verifyMs=performance.now()-tv;if(!verification.trusted)throw Error('Signature mismatch');

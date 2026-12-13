@@ -6,7 +6,7 @@ async function startStage(C, layer, resources, previous=null, expected=null) {
   root.innerHTML='<h1>PEFEX</h1><p>Portable Encrypted File Exchange</p><section><h2 id="stage-title"></h2><p id="stage-info" class="muted"></p><p class="muted">Only enter credentials if you trust the sender and this HTML. Verify the complete file independently first if in doubt.</p><label>Passphrase<input id="pass" type="password" autocomplete="off" maxlength="4096"></label><label id="key-label">Keyfile<input id="key" type="file"></label><button id="unlock">Decrypt layer</button><button id="reuse" hidden>Reuse previous credentials</button><p class="status" id="status" role="status"></p></section><footer>PEFEX v1 · Offline · Experimental format, not audited</footer>';
   const $=id=>document.getElementById(id);
   $('stage-title').textContent=`Unlock layer ${h.index} of ${h.total}`;
-  $('stage-info').textContent=`${h.alg} · ${h.kdf} · ${h.iter.toLocaleString()} iterations`;
+  $('stage-info').textContent=`${h.alg} · ${C.kdfLabel(h)}`;
   $('key-label').hidden=!h.keyfile;
   $('reuse').hidden=!(previous&&h.reuse);
   let busy=false;

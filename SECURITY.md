@@ -1,6 +1,6 @@
 # Security policy
 
-PEFEX 0.2.0 is an **experimental engineering preview**. It has not been independently audited and has not passed real-browser end-to-end tests in the build environment. Do not use it to protect irreplaceable or highly sensitive data. Test with disposable data and maintain backups.
+PEFEX 0.2.1 is an **experimental engineering preview**. It has not been independently audited. Offline end-to-end tests passed in desktop Chromium, Firefox, and WebKit; physical mobile devices are untested. Do not use it to protect irreplaceable or highly sensitive data. Test with disposable data and maintain backups.
 
 ## Trust rules
 
@@ -17,4 +17,4 @@ No public project issue tracker or security contact has been established. Do not
 
 ## Known limitations and remediation
 
-See [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md), [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) and [docs/HANDOFF.md](docs/HANDOFF.md). Priority release gates: current vetted dependency versions, Argon2id, browser E2E and mobile tests, fuzzing, independent code and cryptographic review, release signatures and a recovery/migration test suite.
+See [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md), [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) and [docs/HANDOFF.md](docs/HANDOFF.md). Remaining release gates include physical-device validation, independent code and cryptographic review, and independently authenticated release signatures. Desktop checks, bounds testing, and migration regression tests do not replace those gates.

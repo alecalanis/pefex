@@ -23,3 +23,23 @@ python3 reference/signature.py verify document.pefex.html document.sig.json --fi
 ```
 
 Verify exit status: 0 valid and trusted; 2 valid but no matching trusted fingerprint; 1 invalid/error. The Python and JS implementations cross-verify in both directions in automated tests. The browser UI remains untested end-to-end due to local environment policy. Signing does not prove that the signer endpoint or encryptor is uncompromised. No automatic trust store, revocation, key rotation or publisher identity has been deployed.
+
+## Release manifest preparation
+
+Use the existing detached-signature profile for a manifest of release bytes. On
+an owner-controlled signing machine, build and run the release gates first.
+From the repository root, generate a manifest for the exact artifact set:
+
+```sh
+sha256sum dist/pefex.html SBOM.json docs/SPECIFICATION.md docs/SIGNATURES.md > RELEASE.sha256
+python3 reference/signature.py sign /offline/location/release-key.pem RELEASE.sha256 RELEASE.sha256.sig.json
+```
+
+Generate or store the encrypted private key outside the repository. Publish the
+manifest, detached signature and the listed files without transforming their
+bytes. Distribute the publisher's fingerprint through a separately
+authenticated channel. On the recipient side, authenticate the manifest with
+`signature.py verify RELEASE.sha256 RELEASE.sha256.sig.json --fingerprint <trusted-fingerprint>`
+before running `sha256sum --check RELEASE.sha256`. A matching signature does not
+establish that the signed code is safe. A publisher must document revocation and
+rotation through the same independent channel; none has been established here.

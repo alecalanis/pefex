@@ -8,12 +8,9 @@ Implemented: deterministic self-contained clean app and recursive encrypted wrap
 
 Implemented optional detached Ed25519 signatures (session-only browser keys and persistent encrypted-key CLI), trusted browser recovery ignoring all sender scripts, migration, targeted parser hardening, legacy fixture tests and extended benchmarks. 25 core/reference tests passed; six real browser tests blocked before page load. Format remains 1. See HANDOFF.md for prioritized acceptance criteria.
 
-## Next — browser validation and dependency security
+## 0.2.1 — desktop-validated engineering preview
 
-1. Run provided Chromium E2E on a normal local machine (file URLs and offline), fix any issues. Add Firefox, WebKit and physical Android/iOS tests; test file attachment open/download behavior without bypassing security controls. Verify CSP and actual requests, inner-stage WASM initialization, multi-password retry, keyfile handling and large data behavior.
-2. Replace the old Go snapshot with a reviewed current release or a small vetted, pinned JS/WASM AEAD. Obtain and embed a reviewed Argon2id library (e.g. pinned hash-wasm release) offline with provenance, licenses and SHA digest; do not introduce custom primitives. Specify `kdf`, per-layer memory/time/parallelism parameters, strict bounds, independent known-answer vectors, and migration. Existing v1 PBKDF2 containers must remain readable. Default to high-entropy generated secrets even with memory-hard KDF.
-3. Harden parsers and error handling. Fuzz binary frames, JSON duplicates, unexpected metadata, stage transitions, gzip bombs, boundary sizes, Unicode names and resource constraints. Add property tests and an independent external review of chunk-AEAD construction. Review actual browser CSP and local file origin policies.
-4. Improve UX: explicit generated-passphrase copy/save and reveal toggle, confirmation for keyfile/mode changes, progress/cancellation, device-appropriate KDF guidance, accessibility, localization. Preserve optional verifier. Validate the implemented trusted browser recovery and migration mode in actual browsers.
+Added default Argon2id with bounded parameters, pinned Noble Ciphers, desktop Chromium/Firefox/WebKit local-file end-to-end passes, CI definition, and coverage-guided parser tests. Original format-1 PBKDF2 recovery remains supported. Physical mobile measurements, a hosted CI run and an independent audit are outstanding. See the [handoff](./HANDOFF.md) for precise gates.
 
 ## 0.3 — compatibility and code provenance
 

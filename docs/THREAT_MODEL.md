@@ -10,7 +10,7 @@ Assets: original contents and names, confidential metadata, passphrases/keyfiles
 | Malicious authenticated sender / compromised encryptor | Non-executing trusted browser recovery or independent CLI avoids sender code | Direct workflow trusts sender's code; digest alone does not help |
 | Compromised hosted build or supply chain | Reproducible local build, pinned assets, optional trusted verifier | Detached Ed25519 supported, no signed releases/trust root yet; compromised compiler or trusted reference remains a risk |
 | Algorithm-specific cryptanalytic failure | Diversity in High/custom layers | Shared KDF/runtime and credential risks; no quantified cascade proof |
-| Guessing shared credentials | High-entropy passphrase, PBKDF2, optional extra secret | PBKDF2 not memory-hard; outer layer is an offline oracle |
+| Guessing shared credentials | High-entropy passphrase, Argon2id by default, optional extra secret | PBKDF2 compatibility mode is not memory-hard; exposed layers still allow offline guessing |
 | Guessing independent credentials | Later layers remain separately protected | Correlated passwords and stolen devices defeat independence |
 | Malicious HTML/JS/PDF in original files | Original bytes only offered as download, no automatic preview | User can later open dangerous file; OS filename rules differ |
 | Malicious authenticated inner code | Explicit code field, full-layer authentication, optional trusted reference extraction | Code is still arbitrary sender-controlled script; can access input secret and page APIs |

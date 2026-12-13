@@ -1,0 +1,21 @@
+{
+  "hashWasm": {
+    "package": "hash-wasm",
+    "version": "4.12.0",
+    "sourceCommit": "373b796205ab55fb4a657374dad6ea589bf75815",
+    "tarball": "https://registry.npmjs.org/hash-wasm/-/hash-wasm-4.12.0.tgz",
+    "integrity": "sha512-+/2B2rYLb48I/evdOIhP+K/DD2ca2fgBjp6O+GBEnCDk2e4rpeXIK8GvIyRPjTezgmWn9gmKwkQjjx6BtqDHVQ==",
+    "tarballSha256": "1db32a125fb46177932ec8ac438d3cd8214ebdfaccb5d6611b657d88eb586f92",
+    "bundleSha256": "dcec617a2e1b700fa132d1583a186cb70611113395e869f2dd6cc82b415d3094"
+  },
+  "nobleCiphers": {
+    "package": "@noble/ciphers",
+    "version": "2.5.0",
+    "sourceCommit": "32885b0cc92b7e7b3ffb69bc777501dba5fd7ab9",
+    "tarball": "https://registry.npmjs.org/@noble/ciphers/-/ciphers-2.5.0.tgz",
+    "integrity": "sha512-8GB6VZwFrAex77/Mu3UBHhoTKxod8lc0yXxoGyhhyp9uXDLBVE4LoIQCJyOcQInmU7s7GcT0jqa3Vm7aTu7Xww==",
+    "tarballSha256": "4a3951c6f4522be9589dea91bd483486692286b739bd672a53bb2dec77f9c69f",
+    "bundleSha256": "0ca7c1ec339fa477c789e758d9923ca9baea34b10509c3112165edb7fa10c750",
+    "bundler": "esbuild@0.25.12"
+  }
+}

@@ -2,11 +2,11 @@
 
 **Encrypt anywhere. Decrypt anywhere.** An experimental open, portable HTML encryption container. No backend, account, CDN, installation, or runtime network dependency. The recipient needs a compatible browser and the agreed credentials; independent verification is optional and strongly recommended before entering secrets into received HTML.
 
-**Version 0.2.0 / format 1 — engineering preview, not production-approved.** No independent security audit. The automated cryptographic/format tests have passed, but browser end-to-end execution could not be completed in the build environment because its administrative URL policy blocks all local-file navigation. Test locally before relying on this release. Do not use valuable or highly sensitive originals as test data. Keep originals and credentials.
+**Version 0.2.1 / format 1 — engineering preview, not production-approved.** Offline desktop end-to-end tests passed on Chromium, Firefox, and WebKit. Physical mobile compatibility and an independent security audit are still outstanding. Keep originals and credentials; test with disposable data.
 
 ## Quick start
 
-1. Save `dist/pefex.html` locally and open it in a current desktop browser. Static HTTPS hosting is also possible; never trust a hosted copy simply because it is hosted. Prefer a verified local copy.
+1. Run `npm run build` to generate `dist/pefex.html` locally and open it in a current desktop browser. Static HTTPS hosting is also possible; never trust a hosted copy simply because it is hosted. Prefer a verified local copy.
 2. Select one or more files (up to 32 MiB total), choose a filename and a security profile. Use a generated high-entropy passphrase; save it securely. Optionally add a high-entropy keyfile and separate credentials for layers.
 3. Create and download `document.pefex.html`. The application calculates the SHA-256 and SHA-512 hashes over the **entire final HTML file**, not just the ciphertext. Save the checksum separately.
 4. Send the HTML as a file, and transmit the checksum and credentials via an authenticated independent channel. If mail software blocks active HTML attachments, use an approved file-transfer channel; do not bypass organizational security controls.
@@ -15,46 +15,46 @@
 
 ## What is implemented
 
-| Feature | Release 0.2.0 |
+| Feature | Release 0.2.1 |
 |---|---|
-| Single self-contained HTML app, no runtime network | Implemented; browser E2E pending |
+| Single self-contained HTML app, no runtime network | Implemented; desktop E2E passed |
 | Multi-file archive, encrypted names, optional gzip and padding | Implemented and core-tested |
 | 1–5 nested AEAD layers | Implemented and core-tested |
 | AES-256-GCM | Native Web Crypto |
-| XChaCha20-Poly1305 | Vendored Go x/crypto, compiled to embedded WASM |
-| KDF | PBKDF2-HMAC-SHA-256, 600,000–2,000,000 iterations |
+| XChaCha20-Poly1305 | Vendored Noble Ciphers |
+| KDF | Argon2id v1.3 by default (64 MiB/3 passes/4 lanes); PBKDF2-SHA256 compatibility |
 | Common/independent passphrases and optional keyfiles | Implemented |
 | Random passphrase generation | 192 bits from browser CSPRNG |
-| Optional SHA-256/SHA-512 verifier and outer-template inspection | Implemented; UI E2E pending |
+| Optional SHA-256/SHA-512 verifier and outer-template inspection | Implemented; desktop E2E passed |
 | Self-replication | Embedded clean app, byte-identical recovery tested |
 | Advisory expiration | Warning, no silent data corruption, no offline enforcement claim |
 | Independent non-executing recovery CLI | Implemented and cross-tested |
 | Chunked authentication | 1 MiB chunks; not streaming-to-disk (whole-file memory cap) |
-| Trusted data-only browser recovery and migration | Implemented; core tests pass, browser E2E pending |
+| Trusted data-only browser recovery and migration | Implemented; desktop E2E passed |
 | Optional Ed25519 detached signatures | Native browser session signer + persistent encrypted-key Python CLI; cross-tested |
-| Argon2id, age, PQ recipient encryption, code obfuscation | Roadmap, not implemented |
+| age and PQ recipient encryption | Roadmap, not implemented |
 
 ## Developer workflow
 
-No npm dependencies or network downloads are needed for the HTML build. Node.js 22+ is required for build/core tests. Python 3.10+ and `cryptography` plus system libsodium are needed for reference tests. Playwright and a Chromium executable are needed for the browser suite. The prebuilt Go WASM is checked in; to reproduce it use Go **1.23.2** with the vendored sources and `npm run build:wasm`. That toolchain is a reproducibility baseline, not a recommendation to ship obsolete dependencies; update and audit before release.
+No npm install or network access is needed for the HTML build. Use Node.js 22+ (22.16.0 for the recorded digest). Python 3.10+, `cryptography`, `argon2-cffi` and system libsodium are needed for reference tests. For browser tests, install Playwright 1.66.0 and its three engines with their host dependencies.
 
 ```sh
 npm run build
+(cd dist && sha256sum --check SHA256SUMS)
 npm test
+npm run test:fuzz -- 10000
+PEFEX_BROWSER=chromium npm run test:browser
+PEFEX_BROWSER=firefox npm run test:browser
+PEFEX_BROWSER=webkit npm run test:browser
 npm run bench
 npm run bench:trust
-# after installing Playwright and Chromium in your development environment:
-CHROMIUM=/usr/bin/chromium npm run test:browser
-# optional reproducibility check of WASM:
-npm run build:wasm
-npm run build
 ```
 
-The build is deterministic for the same source, WASM and Node/zlib version. Encrypted containers are intentionally **not deterministic**: salts, nonce prefixes and padding come from the CSPRNG. No secret is included in the repository except explicitly public test passphrases.
+The build is deterministic from the same source and vendored components. Encrypted containers are intentionally **not deterministic**: salts, nonce prefixes and padding come from the CSPRNG. No secret is included in the repository except explicitly public test passphrases.
 
 ### Independent recovery without executing received HTML
 
-In the clean app, select **Recover without executing sender code**, inspect the file, and enter the credentials for each layer. The reader ignores sender code and the embedded application. Recovered files can be selected for new encryption using the trusted copy. The old container is unchanged; choose new credentials and verify the replacement before deleting originals. Browser UI remains unverified end-to-end.
+In the clean app, select **Recover without executing sender code**, inspect the file, and enter the credentials for each layer. The reader ignores sender code and the embedded application. Recovered files can be selected for new encryption using the trusted copy. The old container is unchanged; choose new credentials and verify the replacement before deleting originals.
 
 ```sh
 python3 reference/decrypt.py document.pefex.html recovered --sha256 <trusted-sha256>
@@ -68,13 +68,13 @@ Sign or verify complete file bytes in the clean app. Browser signing keys are se
 
 ### Repository guide
 
-- `src/`: format engine, container packer, browser UI, authenticated stage runner, Go WASM bridge.
-- `vendor/`: pinned upstream Go crypto sources and runtime, precompiled WASM, licenses.
-- `dist/pefex.html`: ready-to-try self-contained application.
+- `src/`: format engine, container packer, browser UI, authenticated stage runner.
+- `vendor/`: pinned browser crypto sources/bundles, integrity metadata, and licenses.
+- `dist/pefex.html`: self-contained application generated by the build.
 - `docs/`: architecture, precise format specification, crypto rationale, threat model, security review, roadmap, handoff.
-- `tests/`: Node core/security tests, independent Python tests, real Chromium E2E suite, test fixtures and actual logs.
+- `tests/`: Node core/security tests, independent Python tests, real Chromium, Firefox and WebKit E2E suite, test fixtures and actual logs.
 - `benchmarks/`: runnable end-to-end core benchmark, raw results, interpretation.
 - `reference/`: independent recovery implementation.
 - `.github/workflows/ci.yml`: proposed automated checks (not executed on GitHub here).
 
-Read [SECURITY.md](SECURITY.md) before use, and [docs/HANDOFF.md](docs/HANDOFF.md) before extending this code. PEFEX is a working project name; full trademark clearance is still outstanding. PEFEX-specific code: MIT; embedded Go components retain their upstream notices.
+Read [SECURITY.md](SECURITY.md) before use, and [docs/HANDOFF.md](docs/HANDOFF.md) before extending this code. PEFEX is a working project name; full trademark clearance is still outstanding. PEFEX-specific code: MIT; embedded dependencies retain their upstream notices.

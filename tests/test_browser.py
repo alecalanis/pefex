@@ -1,63 +1,303 @@
 #!/usr/bin/env python3
-"""Real Chromium, local file URLs, network disabled; no mock crypto."""
-import hashlib, os, pathlib, tempfile, time, unittest
-from playwright.sync_api import sync_playwright
-ROOT=pathlib.Path(__file__).resolve().parents[1]
+"""Real desktop browsers, local file URLs, network disabled; no mock crypto."""
+
+import base64
+import hashlib
+import os
+import pathlib
+import re
+import tempfile
+import unittest
+
+from playwright.sync_api import expect, sync_playwright
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+APP = ROOT / 'dist/pefex.html'
+LEGACY = ROOT / 'tests/fixtures/legacy/standard.pefex.html'
+PASSPHRASE = 'correct horse battery staple'
+SECOND = 'another separate passphrase'
+KEYFILE = {'name': 'key.bin', 'mimeType': 'application/octet-stream',
+           'buffer': b'key material\x00\x01'}
+SAMPLE_FILES = [
+    ('hello.txt', b'hello PEFEX\n'),
+    ('empty.bin', b''),
+    ('unsafe.html', b'<script>throw new Error("must not execute")</script>'),
+]
+NETWORK_SCHEMES = ('http://', 'https://', 'ws://', 'wss://')
+TIMEOUT = 20_000
+
+
 class BrowserTests(unittest.TestCase):
- @classmethod
- def setUpClass(cls):
-  cls.p=sync_playwright().start(); engine=os.environ.get('PEFEX_BROWSER','chromium'); options={'headless':True};
-  if engine=='chromium' and os.environ.get('CHROMIUM'):options['executable_path']=os.environ['CHROMIUM']
-  elif engine=='chromium' and pathlib.Path('/usr/bin/chromium').exists():options['executable_path']='/usr/bin/chromium'
-  cls.browser=getattr(cls.p,engine).launch(**options); cls.tmp=tempfile.TemporaryDirectory(); cls.path=pathlib.Path(cls.tmp.name)
- @classmethod
- def tearDownClass(cls):
-  cls.browser.close(); cls.p.stop(); cls.tmp.cleanup()
- def setUp(self):
-  self.ctx=self.browser.new_context(offline=True,accept_downloads=True); self.requests=[]; self.errors=[]; self.ctx.on('request',lambda r:self.requests.append(r.url)); self.page=self.ctx.new_page(); self.page.on('pageerror',lambda e:self.errors.append(str(e))); self.page.goto((ROOT/'dist/pefex.html').as_uri()); self.page.locator('#encrypt').wait_for(timeout=10000)
- def tearDown(self):
-  self.assertFalse([x for x in self.requests if x.startswith(('http://','https://','ws://','wss://'))],self.requests); self.assertFalse(self.errors,self.errors); self.ctx.close()
- def download(self,selector,path):
-  with self.page.expect_download(timeout=30000) as event:self.page.locator(selector).click()
-  event.value.save_as(path); return pathlib.Path(path).read_bytes()
- def generate(self,profile='standard',individual=False,key=False,files=None,expiry='',padding=False):
-  p=self.page; p.locator('#profile').select_option(profile); p.locator('#individual').set_checked(individual); p.locator('#padding').set_checked(padding)
-  if expiry:p.locator('#expiry').fill(expiry)
-  files=files or [('hello.txt',b'hello PEFEX\n'),('empty.bin',b''),('unsafe.html',b'<script>throw new Error("must not execute")</script>')]
-  p.locator('#files').set_input_files([{'name':n,'mimeType':'application/octet-stream','buffer':b} for n,b in files]); p.locator('#layers fieldset').nth(0).locator('input[type=password]').fill('correct horse battery staple')
-  if individual:p.locator('#layers fieldset').nth(1).locator('input[type=password]').fill('another separate passphrase')
-  if key:p.locator('#layers fieldset').nth(0).locator('input[type=file]').set_input_files({'name':'key.bin','mimeType':'application/octet-stream','buffer':b'key material\x00\x01'})
-  t=time.perf_counter();p.locator('#encrypt').click();p.locator('#result').wait_for(state='visible',timeout=20000); elapsed=time.perf_counter()-t
-  sha=p.locator('#sha256').input_value(); name=self.path/(self.id().split('.')[-1]+'.pefex.html'); data=self.download('#download',name); self.assertEqual(hashlib.sha256(data).hexdigest(),sha);self.assertEqual(hashlib.sha512(data).hexdigest(),p.locator('#sha512').input_value())
-  return name,data,elapsed,files
- def unlock(self,path,individual=False,key=False,wrong=False):
-  p=self.page;p.goto(path.as_uri());p.locator('#unlock').wait_for();t=time.perf_counter()
-  if wrong:
-   p.locator('#pass').fill('bad password');
-   if key:p.locator('#key').set_input_files({'name':'key.bin','mimeType':'application/octet-stream','buffer':b'key material\x00\x01'})
-   p.locator('#unlock').click();p.wait_for_function("document.getElementById('status').textContent.includes('Authentication failed')");self.assertFalse(p.locator('#files').count())
-  p.locator('#pass').fill('correct horse battery staple');
-  if key:p.locator('#key').set_input_files({'name':'key.bin','mimeType':'application/octet-stream','buffer':b'key material\x00\x01'})
-  p.locator('#unlock').click()
-  if individual:
-   p.wait_for_function("document.getElementById('stage-title')?.textContent.includes('2 of 2')");p.locator('#pass').fill('another separate passphrase');p.locator('#unlock').click()
-  p.locator('#clean').wait_for(timeout=20000); return time.perf_counter()-t
- def test_standard_wrong_password_keyfile_and_verifier(self):
-  path,data,_,files=self.generate(key=True,padding=True,expiry='2000-01-01');p=self.page
-  p.locator('#verify-file').set_input_files(str(path));p.locator('#expected').fill(hashlib.sha256(data).hexdigest());p.locator('#verify').click();p.wait_for_function("document.getElementById('verification').textContent.startsWith('MATCH')")
-  p.locator('#expected').fill('0'*64);p.locator('#verify').click();p.wait_for_function("document.getElementById('verification').textContent.startsWith('MISMATCH')")
-  self.unlock(path,key=True,wrong=True);self.assertIn('past its requested expiry',p.locator('#expiry').inner_text());
-  for i,(name,contents) in enumerate(files):self.assertEqual(contents,self.download(f'#files div:nth-child({i+1}) button',self.path/('f'+str(i))))
-  clean=self.path/'clean.html';self.assertEqual(self.download('#clean',clean),(ROOT/'dist/pefex.html').read_bytes());p.goto(clean.as_uri());p.locator('#encrypt').wait_for()
- def test_high_shared_and_individual(self):
-  for individual in [False,True]:
-   self.page.goto((ROOT/'dist/pefex.html').as_uri()); path,data,_,files=self.generate('high',individual);self.unlock(path,individual=individual); self.assertEqual(files[0][1],self.download('#files div:first-child button',self.path/'hello'))
- def test_tampered_ciphertext(self):
-  path,data,_,_=self.generate();tag=b'<script type="application/octet-stream" id="pefex-payload">';start=data.index(tag)+len(tag);end=data.index(b'</script>',start);idx=end-12;modified=data[:idx]+(b'A' if data[idx:idx+1]!=b'A' else b'B')+data[idx+1:];path.write_bytes(modified);self.page.goto(path.as_uri());self.page.locator('#pass').fill('correct horse battery staple');self.page.locator('#unlock').click();self.page.wait_for_function("document.getElementById('status').textContent.includes('Authentication failed')");self.assertEqual(0,self.page.locator('#clean').count())
- def test_trusted_recovery_migration_and_legacy(self):
-  p=self.page; legacy=ROOT/'tests/fixtures/legacy/standard.pefex.html';p.locator('#recover-file').set_input_files(str(legacy));p.locator('#recover-load').click();p.locator('#recover-form').wait_for(state='visible');p.locator('#recover-pass').fill('bad password');p.locator('#recover-unlock').click();p.wait_for_function("document.getElementById('recover-status').textContent.includes('Authentication failed')");p.locator('#recover-pass').fill('correct horse battery staple');p.locator('#recover-unlock').click();p.locator('#recover-migrate').wait_for(state='visible');self.assertEqual(self.download('#recover-results button',self.path/'recovered.txt'),b'test');p.locator('#recover-migrate').click();p.locator('#layers fieldset input[type=password]').fill('another separate passphrase');p.locator('#encrypt').click();p.locator('#result').wait_for(state='visible');self.download('#download',self.path/'migrated.pefex.html')
- def test_detached_signature(self):
-  p=self.page; path=ROOT/'tests/fixtures/legacy/standard.pefex.html';p.locator('#sign-file').set_input_files(str(path));p.locator('#sign-key').click();p.wait_for_function("document.getElementById('sign-fingerprint').textContent.includes('Session key fingerprint:')");fp=p.locator('#sign-fingerprint').inner_text().split(': ')[1];sig=self.path/'signature.json';self.download('#sign',sig);p.locator('#signature-file').set_input_files(str(sig));p.locator('#trusted-fingerprint').fill(fp);p.locator('#verify-signature').click();p.wait_for_function("document.getElementById('signature-status').textContent.startsWith('VALID —')");p.locator('#sign-file').set_input_files({'name':'changed.txt','mimeType':'text/plain','buffer':b'changed'});p.locator('#verify-signature').click();p.wait_for_function("document.getElementById('signature-status').textContent.startsWith('INVALID')")
- def test_outer_xchacha(self):
-  self.page.locator('#profile').select_option('custom');self.page.locator('#layers select').select_option('XChaCha20-Poly1305');path,_,_,_=self.generate('custom');self.unlock(path)
-if __name__=='__main__':unittest.main(verbosity=2)
+    @classmethod
+    def setUpClass(cls):
+        runner = sync_playwright().start()
+        cls.addClassCleanup(runner.stop)
+        engine = os.environ.get('PEFEX_BROWSER', 'chromium')
+        options = {'headless': True}
+        if engine == 'chromium':
+            options['chromium_sandbox'] = True
+            if os.environ.get('CHROMIUM'):
+                options['executable_path'] = os.environ['CHROMIUM']
+        cls.browser = getattr(runner, engine).launch(**options)
+        cls.addClassCleanup(cls.browser.close)
+        print(f'PEFEX browser: {engine} {cls.browser.version}', flush=True)
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.path = pathlib.Path(temporary.name)
+        self.context = self.browser.new_context(offline=True, accept_downloads=True)
+        self.addCleanup(self.context.close)
+        self.network = []
+        self.errors = []
+        self.context.on('request', lambda request: self.record_network(request.url))
+        self.context.on('page', self.watch_page)
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(TIMEOUT)
+        self.open_app()
+
+    def watch_page(self, page):
+        page.on('pageerror', lambda error: self.errors.append(str(error)))
+        page.on('websocket', lambda socket: self.record_network(socket.url))
+
+    def record_network(self, url):
+        if url.startswith(NETWORK_SCHEMES):
+            self.network.append(url)
+
+    def tearDown(self):
+        self.assertEqual(self.network, [], 'Unexpected network activity')
+        self.assertEqual(self.errors, [], 'Unexpected page errors')
+
+    def open_app(self):
+        self.page.goto(APP.as_uri())
+        expect(self.page.locator('#encrypt')).to_be_visible(timeout=TIMEOUT)
+        self.assertTrue(self.page.evaluate('isSecureContext && Boolean(crypto.subtle)'))
+
+    def status(self, selector, text):
+        expect(self.page.locator(selector)).to_contain_text(text, timeout=TIMEOUT)
+
+    def download(self, selector, path, filename=None):
+        with self.page.expect_download(timeout=TIMEOUT) as event:
+            self.page.locator(selector).click()
+        download = event.value
+        if filename is not None:
+            self.assertEqual(download.suggested_filename, filename)
+        download.save_as(path)
+        return path.read_bytes()
+
+    def generate(self, profile='standard', individual=False, key=False, expiry='',
+                 padding=False, outer_algorithm=None, pbkdf2_layer=None):
+        p = self.page
+        p.locator('#profile').select_option(profile)
+        p.locator('#individual').set_checked(individual)
+        p.locator('#padding').set_checked(padding)
+        layers = p.locator('#layers fieldset')
+        if outer_algorithm:
+            layers.first.locator('select.algorithm').select_option(outer_algorithm)
+        if pbkdf2_layer is not None:
+            layers.nth(pbkdf2_layer).locator('select.kdf').select_option('PBKDF2-SHA256')
+            expect(layers.nth(pbkdf2_layer).locator('.pbkdf2')).to_be_visible()
+        if expiry:
+            p.locator('#expiry').fill(expiry)
+        p.locator('#files').set_input_files([
+            {'name': name, 'mimeType': 'application/octet-stream', 'buffer': data}
+            for name, data in SAMPLE_FILES
+        ])
+        layers.nth(0).locator('input[type=password]').fill(PASSPHRASE)
+        if individual:
+            layers.nth(1).locator('input[type=password]').fill(SECOND)
+        if key:
+            layers.nth(0).locator('input[type=file]').set_input_files(KEYFILE)
+        return self.encrypt_and_download('generated.pefex.html')
+
+    def encrypt_and_download(self, name):
+        p = self.page
+        p.locator('#encrypt').click()
+        expect(p.locator('#result')).to_be_visible(timeout=TIMEOUT)
+        output = self.path / name
+        data = self.download('#download', output)
+        self.assertEqual(hashlib.sha256(data).hexdigest(), p.locator('#sha256').input_value())
+        self.assertEqual(hashlib.sha512(data).hexdigest(), p.locator('#sha512').input_value())
+        return output, data
+
+    def open_container(self, path):
+        self.page.goto(path.as_uri())
+        expect(self.page.locator('#unlock')).to_be_visible(timeout=TIMEOUT)
+
+    def enter(self, password, keyfile=None):
+        button = self.page.locator('#unlock')
+        expect(button).to_be_enabled(timeout=TIMEOUT)
+        if keyfile is not None:
+            self.page.locator('#key').set_input_files(keyfile)
+        self.page.locator('#pass').fill(password)
+        button.click()
+
+    def assert_rejected(self):
+        expect(self.page.locator('#unlock')).to_be_enabled(timeout=TIMEOUT)
+        self.status('#status', 'Authentication failed')
+        expect(self.page.locator('#files')).to_have_count(0)
+        expect(self.page.locator('#clean')).to_have_count(0)
+
+    def assert_downloaded_files(self, files):
+        for i, (name, data) in enumerate(files):
+            result = self.download(f'#files div:nth-child({i + 1}) button',
+                                   self.path / f'download-{i}', filename=name)
+            self.assertEqual(result, data)
+
+    def test_standard_wrong_password_keyfile_and_verifier(self):
+        path, data = self.generate(key=True, padding=True, expiry='2000-01-01')
+        p = self.page
+        p.locator('#verify-file').set_input_files(path)
+        p.locator('#expected').fill(hashlib.sha256(data).hexdigest())
+        p.locator('#verify').click()
+        self.status('#verification', re.compile('^MATCH'))
+        p.locator('#expected').fill('0' * 64)
+        p.locator('#verify').click()
+        self.status('#verification', re.compile('^MISMATCH'))
+
+        self.open_container(path)
+        self.status('#stage-info', 'Argon2id')
+        self.enter('bad password', KEYFILE)
+        self.assert_rejected()
+        self.enter(PASSPHRASE, {**KEYFILE, 'buffer': b'wrong key material'})
+        self.assert_rejected()
+        self.enter(PASSPHRASE, KEYFILE)
+        self.status('#expiry', 'past its requested expiry')
+        self.assert_downloaded_files(SAMPLE_FILES)
+        clean = self.path / 'clean.html'
+        data = self.download('#clean', clean, filename='pefex.html')
+        self.assertEqual(data, APP.read_bytes())
+        p.goto(clean.as_uri())
+        expect(p.locator('#encrypt')).to_be_visible(timeout=TIMEOUT)
+
+    def test_high_shared_and_individual(self):
+        for individual in (False, True):
+            with self.subTest(individual=individual):
+                self.open_app()
+                path, _ = self.generate('high', individual=individual,
+                                        pbkdf2_layer=1 if individual else None)
+                self.open_container(path)
+                self.status('#stage-info', 'AES-256-GCM')
+                self.status('#stage-info', 'Argon2id')
+                self.enter(PASSPHRASE)
+                if individual:
+                    self.status('#stage-title', '2 of 2')
+                    self.status('#stage-info', 'XChaCha20-Poly1305')
+                    self.status('#stage-info', 'PBKDF2-SHA256')
+                    self.enter(PASSPHRASE)
+                    self.assert_rejected()
+                    self.enter(SECOND)
+                self.assert_downloaded_files(SAMPLE_FILES[:1])
+
+    def test_tampered_ciphertext(self):
+        path, data = self.generate()
+        tag = b'<script type="application/octet-stream" id="pefex-payload">'
+        start = data.index(tag) + len(tag)
+        end = data.index(b'</script>', start)
+        payload = bytearray(base64.b64decode(data[start:end], validate=True))
+        payload[-1] ^= 1
+        path.write_bytes(data[:start] + base64.b64encode(payload) + data[end:])
+        self.open_container(path)
+        self.enter(PASSPHRASE)
+        self.assert_rejected()
+
+    def test_trusted_recovery_migration_and_legacy(self):
+        p = self.page
+        original = LEGACY.read_bytes()
+        p.locator('#recover-file').set_input_files(LEGACY)
+        p.locator('#recover-load').click()
+        expect(p.locator('#recover-form')).to_be_visible(timeout=TIMEOUT)
+        p.locator('#recover-pass').fill('bad password')
+        p.locator('#recover-unlock').click()
+        self.status('#recover-status', 'Authentication failed')
+        expect(p.locator('#recover-unlock')).to_be_enabled(timeout=TIMEOUT)
+        expect(p.locator('#recover-results button')).to_have_count(0)
+        p.locator('#recover-pass').fill(PASSPHRASE)
+        p.locator('#recover-unlock').click()
+        self.status('#recover-status', 'All layers authenticated')
+        result = self.download('#recover-results button', self.path / 'recovered.txt', 'x.txt')
+        self.assertEqual(result, b'test')
+        expect(p.locator('#clean')).to_have_count(0)
+        p.locator('#recover-migrate').click()
+        p.locator('#layers fieldset input[type=password]').first.fill(SECOND)
+        migrated, _ = self.encrypt_and_download('migrated.pefex.html')
+        self.assertEqual(LEGACY.read_bytes(), original)
+        self.open_container(migrated)
+        self.enter(PASSPHRASE)
+        self.assert_rejected()
+        self.enter(SECOND)
+        self.assert_downloaded_files([('x.txt', b'test')])
+
+    def test_detached_signature(self):
+        p = self.page
+        p.locator('#sign-file').set_input_files(LEGACY)
+        p.locator('#sign-key').click()
+        self.status('#sign-fingerprint', 'Session key fingerprint:')
+        fingerprint = p.locator('#sign-fingerprint').inner_text().split(': ', 1)[1]
+        signature = self.path / 'signature.json'
+        self.download('#sign', signature, filename='pefex-signature.json')
+        p.locator('#signature-file').set_input_files(signature)
+        p.locator('#verify-signature').click()
+        self.status('#signature-status', 'UNTRUSTED identity')
+        p.locator('#trusted-fingerprint').fill(fingerprint)
+        p.locator('#verify-signature').click()
+        self.status('#signature-status', re.compile('^VALID —'))
+        p.locator('#sign-file').set_input_files({
+            'name': 'changed.txt', 'mimeType': 'text/plain', 'buffer': b'changed',
+        })
+        p.locator('#verify-signature').click()
+        self.status('#signature-status', re.compile('^INVALID'))
+
+    def test_outer_xchacha(self):
+        path, _ = self.generate(outer_algorithm='XChaCha20-Poly1305')
+        self.open_container(path)
+        self.status('#stage-info', 'XChaCha20-Poly1305')
+        self.enter(PASSPHRASE)
+        self.assert_downloaded_files(SAMPLE_FILES[:1])
+
+    def test_pbkdf2_writer_and_legacy_direct(self):
+        path, _ = self.generate(pbkdf2_layer=0)
+        self.open_container(path)
+        self.status('#stage-info', 'PBKDF2-SHA256')
+        self.enter(PASSPHRASE)
+        self.assert_downloaded_files(SAMPLE_FILES[:1])
+
+        self.open_container(LEGACY)
+        self.status('#stage-info', 'PBKDF2-SHA256')
+        self.enter(PASSPHRASE)
+        self.assert_downloaded_files([('x.txt', b'test')])
+
+    def test_csp_blocks_unapproved_inline_code_and_network(self):
+        def probe():
+            # The harness loads the DOM; these page operations must still obey its CSP.
+            outcome = self.page.evaluate("""() => new Promise(resolve => {
+                const violations = {};
+                const done = () => resolve({
+                    inlineRan: document.body.hasAttribute('data-pefex-probe-ran'),
+                    violations,
+                });
+                document.addEventListener('securitypolicyviolation', event => {
+                    violations[event.effectiveDirective] = event.blockedURI;
+                    if (Object.keys(violations).length === 2) done();
+                });
+                const script = document.createElement('script');
+                script.textContent =
+                    "document.body.setAttribute('data-pefex-probe-ran', 'yes')";
+                document.body.append(script);
+                fetch('https://pefex-test.invalid/probe').catch(() => {});
+                setTimeout(done, 2_000);
+            })""")
+            self.assertFalse(outcome['inlineRan'])
+            blocked = outcome['violations']
+            self.assertEqual(blocked.get('script-src-elem', blocked.get('script-src')), 'inline')
+            self.assertTrue(blocked.get('connect-src', '').startswith('https://pefex-test.invalid'))
+
+        probe()
+        path, _ = self.generate()
+        self.open_container(path)
+        probe()
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

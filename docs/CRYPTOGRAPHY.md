@@ -2,9 +2,11 @@
 
 ## Suite choices and why
 
-AES-256-GCM uses native Web Crypto. It is an AEAD mode with a 128-bit tag. The independent alternative is XChaCha20-Poly1305, from the Go distribution's vendored `golang.org/x/crypto` version `v0.23.1-0.20240603234054-0b431c7de36a`, compiled to WebAssembly using Go 1.23.2. The bridge only marshals byte arrays and calls `NewX`, `Seal` and `Open`. No original AES, ChaCha, Poly1305 or PBKDF2 implementation. The Go snapshot is old; update and review upstream advisories and toolchain dependencies before any production release. The Go standard distribution supplies the source and build runtime used here; this is not a claim that the precise combination has been independently audited.
+AES-256-GCM uses native Web Crypto. The alternative is XChaCha20-Poly1305 from pinned `@noble/ciphers`, independently checked against libsodium output. Both use a 128-bit tag. Noble is JavaScript and browser JITs do not guarantee constant-time execution. The distribution no longer uses the old Go XChaCha bridge; see `vendor/README.md` for exact sources and provenance. Dependency audit evidence is not an audit of PEFEX.
 
-The package registry was unavailable, so Argon2id and small JavaScript XChaCha dependencies could not be retrieved or verified. Rather than introduce hand-written cryptographic primitives, v1 uses PBKDF2-HMAC-SHA-256 from Web Crypto, with 600,000 iterations default and a 2,000,000 ceiling. This is a material deviation from the original Argon2id design; PBKDF2 lacks memory hardness. High-entropy passwords are more important than simply stacking layers. A random generated 192-bit value is preferable to a predictable human password. An ordinary file used as a keyfile may have little entropy or be public. For separate factor protection, use independent random keyfile material, keep it safe and transfer separately.
+New layers default to Argon2id v1.3 from vendored `hash-wasm`, at 64 MiB, 3 passes and 4 lanes. Work is bounded before invoking the implementation and lanes do not imply browser threads. A valid header still requests up to 128 MiB plus application overhead, so users on memory-constrained devices should test with disposable data and keep originals. PBKDF2-HMAC-SHA-256 (600,000–2,000,000 iterations) is retained for compatibility, but lacks memory hardness. No derivation silently falls back. JavaScript and WASM copies cannot be reliably zeroized.
+
+A random generated 192-bit value is preferable to a predictable human password. An ordinary file used as a keyfile may have little entropy or be public. For separate factor protection, use independent random keyfile material, keep it safe and transfer separately.
 
 For shared passwords, each layer derives a separate key using a new 32-byte salt. This prevents simple key reuse across ciphers. It does not multiply the effective password entropy: an attacker can verify guesses against the outer AEAD. Independent passwords and keyfiles can protect later layers even if an earlier credential is known. A cascade can hedge a cipher/implementation failure under appropriate assumptions, but is not an established quantified security level and shares format, runtime and KDF code. Never market it as "twice AES-256" or guaranteed resistant to unknown cryptanalysis.
 
@@ -20,7 +22,7 @@ AES-256 and 256-bit ChaCha20 retain substantial theoretical security margin agai
 - RFC 8018, PBKDF2: https://www.rfc-editor.org/rfc/rfc8018
 - RFC 8439, ChaCha20/Poly1305: https://www.rfc-editor.org/rfc/rfc8439
 - XChaCha construction (IETF draft, not an RFC): https://datatracker.ietf.org/doc/draft-irtf-cfrg-xchacha/
-- RFC 9106, Argon2 (future work): https://www.rfc-editor.org/rfc/rfc9106
+- RFC 9106, Argon2: https://www.rfc-editor.org/rfc/rfc9106
 - Web Crypto API: https://www.w3.org/TR/WebCryptoAPI/
 - Go x/crypto source: https://go.googlesource.com/crypto/
 - NIST FIPS 203, ML-KEM (future work): https://csrc.nist.gov/pubs/fips/203/final

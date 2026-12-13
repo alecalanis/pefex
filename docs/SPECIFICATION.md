@@ -16,7 +16,10 @@ Magic ASCII `PFX1`. JSON header in reference emitter order:
 {"v":1,"alg":"AES-256-GCM","kdf":"PBKDF2-SHA256","iter":600000,"index":1,"total":2,"reuse":false,"keyfile":false,"size":123456,"chunk":1048576,"salt":"<base64 32 random bytes>","nonce":"<base64 random prefix>"}
 ```
 
-- `v`: exactly 1. `alg`: `AES-256-GCM` or `XChaCha20-Poly1305`. `kdf`: `PBKDF2-SHA256` only in v1. `iter`: 600,000 to 2,000,000. Reader bounds are mandatory before KDF.
+- `v`: exactly 1. `alg`: `AES-256-GCM` or `XChaCha20-Poly1305`. `kdf`: `PBKDF2-SHA256` (original format-1 profile) or `Argon2id` (format-1 extension introduced in app 0.2.1).
+  - PBKDF2: `iter` is an integer from 600,000 to 2,000,000; no Argon2id-specific fields.
+  - Argon2id: instead of `iter`, emit `kdfVersion`, `memoryKiB`, `passes`, `lanes` in that order. `kdfVersion` is exactly 19 (Argon2 v1.3); `memoryKiB` is 65,536–131,072 and divisible by `4 * lanes`; `passes` is 3–4; `lanes` is 1–4. All are integers. The writer defaults to 65,536 KiB, 3 passes and 4 lanes. Lane count is part of the KDF input; it does not require the browser implementation to use that many threads.
+  - Readers must validate bounds and reject unsupported or mixed parameters before allocation or derivation. No silent KDF substitution.
 - `index`: one-based, outer to inner, 1..5. `total`: index..5. Outer index must be 1. Inner sequence must increment by one, total must remain constant. `reuse`: boolean UI hint; outer false; when true the preceding credentials may be reused. It does not derive a key from the previous key. `keyfile`: boolean requiring an extra factor.
 - `size`: total plaintext length, 1..95 MiB; `chunk`: exactly 1,048,576 bytes. `salt`: 32 random bytes per layer. `nonce`: random prefix of 8 bytes for AES-GCM or 20 for XChaCha.
 
@@ -28,7 +31,7 @@ Let P be UTF-8 passphrase as entered, no Unicode normalization, 1..4096 bytes. R
 UTF8("PEFEX-v1 credential\0") || u32(len(P)) || P || u32(len(F)) || F
 ```
 
-Here `\0` is one zero octet, not two printable characters. Derive a 32-byte key using PBKDF2-HMAC-SHA-256 with that credential as the password, the header salt and iteration count. Fresh salt per layer even with shared passphrase. No truncation or silent fallback. Keyfile must be available when flagged. High-entropy independent secret material is recommended.
+Here `\0` is one zero octet, not two printable characters. Derive a 32-byte key using the credential bytes as the password and the decoded header salt. For `PBKDF2-SHA256`, use PBKDF2-HMAC-SHA-256 with `iter`. For `Argon2id`, use RFC 9106 Argon2id v1.3 with the specified memory (KiB), passes and lanes, with no optional Argon2 secret or associated data. The PEFEX keyfile contribution remains in the framed password, not an Argon2 secret parameter. Fresh salt per layer even with shared passphrase. No truncation or silent fallback. Keyfile must be available when flagged. High-entropy independent secret material is recommended.
 
 ### AEAD body
 
@@ -49,4 +52,4 @@ Magic ASCII `PFA1`. Reference header keys in order: `v`, `files`, `compression`,
 
 ## Forward compatibility
 
-Unknown versions, algorithms, KDFs or frame types fail closed. New algorithms require precise interoperable specifications, vetted libraries and new test vectors. Preserve old decoders for migration. Embedded application versions are snapshots, not auto-updating runtimes. The optional detached signature profile is separately specified in SIGNATURES.md and does not change format 1. Asymmetric/ML-KEM recipients, age integration and Argon2id are not part of v1. Existing browser snapshots and non-executing readers are independent options for recovery.
+Unknown versions, algorithms, KDFs or frame types fail closed. New algorithms require precise interoperable specifications, vetted libraries and new test vectors. Preserve old decoders for migration. Embedded application versions are snapshots, not auto-updating runtimes. The optional detached signature profile is separately specified in SIGNATURES.md and does not change format 1. Pre-0.2.1 data-only readers reject the Argon2id extension. New readers continue to recover original PBKDF2 archives; the new writer can also explicitly select PBKDF2 for older data-only readers. A new self-contained wrapper carries the implementation each direct-use stage requires. Asymmetric/ML-KEM recipients and age integration are not part of format 1.

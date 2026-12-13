@@ -1,0 +1,10 @@
+
+> pefex-local@0.2.1 bench:trust
+> node benchmarks/run_trust.mjs
+
+{"sizeMiB":1,"layers":1,"outputBytes":1662409,"recoveryMs":241,"signMs":3,"verifyMs":4,"maxProcessRssMiB":153}
+{"sizeMiB":1,"layers":2,"outputBytes":1752137,"recoveryMs":471,"signMs":3,"verifyMs":3,"maxProcessRssMiB":158}
+{"sizeMiB":10,"layers":1,"outputBytes":14245517,"recoveryMs":408,"signMs":20,"verifyMs":20,"maxProcessRssMiB":282}
+{"sizeMiB":10,"layers":2,"outputBytes":14335437,"recoveryMs":682,"signMs":23,"verifyMs":21,"maxProcessRssMiB":288}
+{"sizeMiB":32,"layers":1,"outputBytes":45004217,"recoveryMs":872,"signMs":73,"verifyMs":75,"maxProcessRssMiB":444}
+{"sizeMiB":32,"layers":2,"outputBytes":45094605,"recoveryMs":1231,"signMs":72,"verifyMs":72,"maxProcessRssMiB":447}

@@ -1,0 +1,6 @@
+BLAKE2 reference C implementation, copyright 2012 Samuel Neves.
+Modified for hash-wasm by Dani Biró.
+
+Upstream offers CC0 1.0, the OpenSSL License, or Apache License 2.0.
+This distribution uses the CC0 1.0 option:
+https://creativecommons.org/publicdomain/zero/1.0/legalcode

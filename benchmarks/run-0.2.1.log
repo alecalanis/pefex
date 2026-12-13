@@ -1,0 +1,10 @@
+
+> pefex-local@0.2.1 bench
+> node --expose-gc benchmarks/run.mjs
+
+{"sizeMiB":1,"layers":1,"outputBytes":1662409,"encryptMedianMs":255,"decryptMedianMs":203,"rssDeltaMedianMiB":18,"encryptSamplesMs":[255,271,243],"decryptSamplesMs":[212,203,200]}
+{"sizeMiB":1,"layers":2,"outputBytes":1752137,"encryptMedianMs":445,"decryptMedianMs":397,"rssDeltaMedianMiB":0,"encryptSamplesMs":[458,440,445],"decryptSamplesMs":[397,412,392]}
+{"sizeMiB":10,"layers":1,"outputBytes":14245517,"encryptMedianMs":715,"decryptMedianMs":308,"rssDeltaMedianMiB":20,"encryptSamplesMs":[697,723,715],"decryptSamplesMs":[315,306,308]}
+{"sizeMiB":10,"layers":2,"outputBytes":14335437,"encryptMedianMs":943,"decryptMedianMs":568,"rssDeltaMedianMiB":0,"encryptSamplesMs":[914,956,943],"decryptSamplesMs":[568,557,580]}
+{"sizeMiB":32,"layers":1,"outputBytes":45004217,"encryptMedianMs":1922,"decryptMedianMs":638,"rssDeltaMedianMiB":32,"encryptSamplesMs":[1910,1934,1922],"decryptSamplesMs":[608,646,638]}
+{"sizeMiB":32,"layers":2,"outputBytes":45094605,"encryptMedianMs":2312,"decryptMedianMs":1051,"rssDeltaMedianMiB":0,"encryptSamplesMs":[2314,2312,2270],"decryptSamplesMs":[1077,1051,1006]}

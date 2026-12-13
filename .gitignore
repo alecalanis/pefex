@@ -3,6 +3,7 @@
 /pefex-[0-9]*.html
 
 # Test outputs; retain the frozen fixtures under tests/fixtures/legacy/.
+/tests/fixtures/argon2id.pefex.html
 /tests/fixtures/five-layer.pefex.html
 /tests/fixtures/standard.pefex.html
 /tests/fixtures/signature-data.bin
@@ -24,3 +25,7 @@ __pycache__/
 /.aws/
 /.env
 /.env.*
+
+# Release manifests are generated and signed by the publisher.
+/RELEASE.sha256
+/RELEASE.sha256.sig.json

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 — engineering preview
+
+- Add a bounded Argon2id v1.3 KDF profile with offline embedded WASM; preserve format-1 PBKDF2 recovery and allow explicit PBKDF2 output for older readers.
+- Replace the old Go XChaCha runtime with pinned Noble Ciphers; refresh provenance, licenses, SBOM, and distribution digest.
+- Add a desktop browser CI matrix, real file-based regression tests, coverage-guided parser exercise, and independent Python mixed-KDF recovery.
+- Independent audit, physical mobile compatibility and public signing are not complete.
+
 ## 0.2.0 — trusted recovery and signatures
 
 - Added optional Ed25519 detached signing/verification, with authenticated fingerprint distinction and independent encrypted-key Python CLI.

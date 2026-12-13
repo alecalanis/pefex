@@ -1,12 +1,12 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "version": 2,
+  "version": 3,
   "metadata": {
     "component": {
       "type": "application",
       "name": "PEFEX",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "licenses": [
         {
           "license": {
@@ -18,49 +18,68 @@
     "properties": [
       {
         "name": "pefex:scope",
-        "value": "Embedded distribution components only. Browser APIs, development/test tools and host system libraries are environmental dependencies. Manual inventory, not vulnerability scan."
+        "value": "Embedded distribution components only. Browser APIs, test tools and host system libraries are environmental dependencies. Coverage of upstream code lineages and provenance is documented in vendor/README.md."
       }
     ]
   },
   "components": [
     {
       "type": "library",
-      "name": "golang.org/x/crypto",
-      "version": "v0.23.1-0.20240603234054-0b431c7de36a",
+      "name": "hash-wasm",
+      "version": "4.12.0",
       "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        },
         {
           "license": {
             "id": "BSD-3-Clause"
           }
-        }
-      ],
-      "purl": "pkg:golang/golang.org/x/crypto@v0.23.1-0.20240603234054-0b431c7de36a"
-    },
-    {
-      "type": "library",
-      "name": "Go WASM runtime and standard library",
-      "version": "1.23.2",
-      "licenses": [
+        },
         {
           "license": {
-            "id": "BSD-3-Clause"
+            "id": "CC0-1.0"
           }
         }
       ],
+      "purl": "pkg:npm/hash-wasm@4.12.0",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "45ce9dfe7211247544ab6f4268eb8cb5b6f3d5ae602dc3b51447b7eada99c229"
+          "content": "dcec617a2e1b700fa132d1583a186cb70611113395e869f2dd6cc82b415d3094"
+        }
+      ],
+      "properties": [
+        {
+          "name": "pefex:embeddedSource",
+          "value": "vendor/hash-wasm/argon2.umd.min.js"
         }
       ]
     },
     {
-      "type": "file",
-      "name": "vendor/xchacha.wasm",
+      "type": "library",
+      "name": "@noble/ciphers",
+      "version": "2.5.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40noble/ciphers@2.5.0",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "2ef03688265214700f693da0085a166449ed54f97345ab87d48db74292197d26"
+          "content": "0ca7c1ec339fa477c789e758d9923ca9baea34b10509c3112165edb7fa10c750"
+        }
+      ],
+      "properties": [
+        {
+          "name": "pefex:embeddedSource",
+          "value": "vendor/noble-ciphers/pefex-xchacha.js"
         }
       ]
     },
@@ -70,7 +89,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "85efe7bdd11b5254c38083cfbcc1ae4149a2cc15ba79762e8721a07a2b2821ff"
+          "content": "75e17b6217e63ed08e56983e274bed4997e406c752c9e72aa0c039c16f706e9c"
         }
       ]
     }

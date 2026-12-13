@@ -1,6 +1,6 @@
 # Security review — engineering preview
 
-This is an author-side design/code review, **not an independent audit or penetration-test certification**. The table below records the 0.2.0 baseline; see the addenda for updates and current 0.2.1 evidence.
+This is an author-side design/code review, **not an independent audit or penetration-test certification**. The table below records the 0.2.0 baseline; see the addenda for updates and current 0.2.2 evidence.
 
 | ID | Severity / status | Finding | Action |
 |---|---|---|---|
@@ -41,3 +41,7 @@ Release criteria: remove PFX-04/05/06 blockers or explicitly revise product requ
 - **PFX-06 / PFX-14 / PFX-18:** Desktop offline file flows passed on Chromium, Firefox, and WebKit, including CSP-negative assertions and exact migrated output recovery. No physical mobile validation. CSP is still defense in depth, not isolation from hostile sender code.
 - **PFX-08 / PFX-15:** Limits are enforced before KDF invocation, and bounded parser fuzzing was run. A hostile header can still request allowed expensive work. The app is not a streaming implementation and browser peak RSS is unmeasured.
 - **Still required:** Independent assessment, physical-device results, owner-controlled release signing and authenticated fingerprint, monitored private disclosure channel and public release clearance. Desktop passes do not establish production suitability.
+
+## 0.2.2 review addendum
+
+This UI release does not change cryptography or format. Quick Encrypt always uses one AES-256-GCM layer with default Argon2id, regardless of Advanced choices. The clean app's Decrypt tab remains data-only. A green checksum match refers to byte equality with the supplied reference, not sender identity or file safety. [Offline browser evidence](../tests/browser-results-0.2.2.txt) covers these boundaries; desktop viewport emulation does not establish physical mobile support or independent review.

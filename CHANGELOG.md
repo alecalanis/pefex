@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 — simpler desktop workflows
+
+- Open to file, password, and Encrypt. Put expert options, Decrypt, Verify, Signatures, and App export in separate keyboard-accessible tabs.
+- Use radio-button segments for short choices and clear outcomes for decryption and checksum verification. A matching checksum is not proof of safe code or sender identity.
+- Preserve the format and crypto defaults. Advanced options do not affect quick encryption.
+
 ## 0.2.1 — engineering preview
 
 - Add a bounded Argon2id v1.3 KDF profile with offline embedded WASM; preserve format-1 PBKDF2 recovery and allow explicit PBKDF2 output for older readers.

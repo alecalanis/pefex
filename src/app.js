@@ -1,29 +1,386 @@
 /* Standalone encryptor and independent byte-level verifier. */
 async function startApp(bundle) {
   'use strict';
-  const C=makeCore(),root=document.getElementById('root'),$=id=>document.getElementById(id);
-  root.innerHTML=`<h1>PEFEX</h1><p>Portable Encrypted File Exchange</p><p class="muted">Self-contained · Offline · Open format · Experimental, not independently audited</p><section><h2>Encrypt files</h2><label>Files <input type="file" id="files" multiple></label><small>Up to 256 files, 32 MiB total. Names and file contents are encrypted.</small><label>Container filename <input id="name" type="text" value="document" maxlength="200"></label><label>Security profile <select id="profile"><option value="standard">Standard — AES-256-GCM</option><option value="high">High — AES + XChaCha20</option><option value="custom">Custom</option></select></label><label>Number of layers <select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label><input id="individual" type="checkbox"> Individual passphrase / keyfile per layer</label><div id="layers"></div><button id="generate" type="button">Generate random passphrase</button><label><input id="reveal" type="checkbox"> Show passphrases</label><button id="clear-secrets" type="button">Clear passphrases and keyfiles</button><p class="muted">Generated passphrases contain 192 random bits. Save and send credentials separately. A short chosen password can be guessed offline.</p><label><input type="checkbox" id="compress" checked> Compress files when beneficial (gzip)</label><label><input type="checkbox" id="padding"> Pad archive data to 64 KiB boundary</label><label>Advisory expiry date (optional, UTC) <input id="expiry" type="date"></label><p class="muted">Expiry is only a warning; recipients can always recover authenticated data.</p><button id="encrypt">Create PEFEX container</button><p class="status" id="status" role="status"></p><div id="result" hidden><button id="download">Download encrypted HTML</button><button id="hashdownload">Download checksums</button><label>SHA-256<textarea readonly rows="2" id="sha256"></textarea></label><label>SHA-512<textarea readonly rows="3" id="sha512"></textarea></label><p class="muted">Send the checksum through an authenticated, independent channel. Do not send the password with the HTML.</p></div></section><section><h2>Verify an existing file</h2><p>This reads bytes only, never executes the selected file. Use a copy of PEFEX obtained independently of the file being verified.</p><label>File <input type="file" id="verify-file"></label><label>Expected SHA-256 or SHA-512 (hex) <input id="expected" type="text" autocomplete="off"></label><button id="verify">Calculate / verify</button><p id="verification" class="status" role="status"></p></section><section><h2>Application</h2><button id="export">Export clean PEFEX</button><p>One HTML file; no CDN, service, or installation. New layers default to Argon2id (64 MiB per derivation). PBKDF2 is available for compatibility with older data-only readers.</p></section><footer>PEFEX 0.2.1 · Format 1 · See repository for licenses, limitations and test results.</footer>`;
-  const pack=makePack(C,bundle),clean=pack.clean;
+  const C=makeCore(), root=document.getElementById('root'), $=id=>document.getElementById(id);
+  const VERSION='0.2.2';
+  const standard='AES-256-GCM', xchacha='XChaCha20-Poly1305';
+  const defaultCost={kdf:'Argon2id',kdfVersion:19,memoryKiB:65536,passes:3,lanes:4};
+  const tools=[
+    ['encrypt','Encrypt'], ['decrypt','Decrypt'], ['verify','Verify'],
+    ['advanced','Advanced'], ['signatures','Signatures'], ['export','App'],
+  ];
+  root.className='app-shell';
+  root.innerHTML=`
+    <header class="app-header">
+      <h1 class="brand"><span class="brand-mark" aria-hidden="true"></span><span>PEFEX</span></h1>
+    </header>
+    <div class="tabs" role="tablist" aria-label="PEFEX tools">
+      ${tools.map(([id,label])=>`<button type="button" id="tab-${id}" role="tab" aria-controls="panel-${id}" aria-selected="false" tabindex="-1">${label}</button>`).join('')}
+    </div>
+    <section id="panel-encrypt" class="panel">
+      <h2>Encrypt files</h2>
+      <form id="quick-form">
+        <div id="quick-files"><label id="file-field" class="field">Files<input type="file" id="files" multiple required></label></div>
+        <label class="field">Password<input id="quick-password" type="password" autocomplete="new-password" maxlength="4096" required></label>
+        <div class="form-actions"><button class="primary" id="encrypt">Encrypt</button></div>
+      </form>
+      <p class="status" id="status" role="status"></p>
+      <div id="quick-result"></div>
+    </section>
+    <section id="panel-verify" class="panel" hidden>
+      <h2>Verify a checksum</h2>
+      <form id="verify-form">
+        <label class="field">File<input type="file" id="verify-file" required></label>
+        <label class="field">Expected checksum <small>(optional)</small><input type="text" id="expected" placeholder="SHA-256 or SHA-512" autocomplete="off" spellcheck="false"></label>
+        <div class="form-actions"><button class="primary" id="verify">Verify</button></div>
+      </form>
+      <div id="verification" class="outcome" role="status" hidden></div>
+      <details id="verification-details" hidden>
+        <summary>Checksums and outer template</summary>
+        <pre id="verification-values"></pre>
+      </details>
+    </section>
+    <section id="panel-advanced" class="panel" hidden>
+      <h2>Advanced encryption</h2>
+      <form id="advanced-form">
+        <div id="advanced-files"></div>
+        <label class="field">Container filename <small>(optional)</small><input id="name" type="text" placeholder="Name from first file" maxlength="200"></label>
+        <div id="profile"></div>
+        <div id="count"></div>
+        <label class="field"><input id="individual" type="checkbox"> Use a separate password and keyfile per layer</label>
+        <div id="layers"></div>
+        <div class="form-actions">
+          <button class="secondary" id="generate" type="button">Generate passwords</button>
+          <button class="quiet" id="clear-secrets" type="button">Clear credentials</button>
+          <label><input id="reveal" type="checkbox"> Show passwords</label>
+        </div>
+        <details>
+          <summary>Compression, padding and expiry</summary>
+          <label class="field"><input type="checkbox" id="compress" checked> Compress files when beneficial (gzip)</label>
+          <label class="field"><input type="checkbox" id="padding"> Pad archive data to the next 64 KiB boundary</label>
+          <label class="field">Advisory expiry date (UTC)<input id="expiry" type="date"></label>
+          <p class="muted">Expiry adds a reminder. It does not prevent recovery.</p>
+        </details>
+        <div class="form-actions"><button class="primary" id="advanced-encrypt">Encrypt with these settings</button></div>
+      </form>
+      <p class="status" id="advanced-status" role="status"></p>
+      <div id="advanced-result"></div>
+    </section>
+    <section id="panel-export" class="panel" hidden>
+      <h2>Save a copy of PEFEX</h2>
+      <p>Keep this HTML file to encrypt, decrypt, or verify without a connection.</p>
+      <button class="primary" id="export" type="button">Download PEFEX</button>
+      <p class="status" id="export-status" role="status"></p>
+    </section>
+    <div id="result" hidden>
+      <div class="outcome" data-tone="success" role="status">
+        <span class="outcome-mark" aria-hidden="true">✓</span>
+        <div><strong>Files encrypted</strong><p>Save the encrypted file and keep its password separately.</p></div>
+      </div>
+      <div class="form-actions"><button class="primary" id="download" type="button">Download encrypted file</button></div>
+      <details id="result-details">
+        <summary>Checksums for independent verification</summary>
+        <label class="field">SHA-256<textarea readonly rows="2" id="sha256"></textarea></label>
+        <label class="field">SHA-512<textarea readonly rows="3" id="sha512"></textarea></label>
+        <button class="secondary" id="hashdownload" type="button">Download checksums</button>
+        <p class="muted">Share the checksum separately through a channel your recipient trusts.</p>
+      </details>
+    </div>
+    <footer>PEFEX ${VERSION} · Offline · Experimental, not independently audited</footer>`;
+
+  const pack=makePack(C,bundle);
   attachTrustUI(C,bundle,pack,$);
-  function renderLayers(){const old=[...$('layers').querySelectorAll('fieldset')],n=Number($('count').value);for(let i=old.length-1;i>=n;i--)old[i].remove();for(let i=0;i<n;i++){const f=old[i]||document.createElement('fieldset');if(!old[i]){f.innerHTML='<legend></legend><label>Algorithm <select class="algorithm"><option>AES-256-GCM</option><option>XChaCha20-Poly1305</option></select></label><label>Key derivation <select class="kdf"><option>Argon2id</option><option>PBKDF2-SHA256</option></select></label><div class="argon2"><label>Argon2id memory <select class="memory"><option value="65536">64 MiB</option><option value="98304">96 MiB</option><option value="131072">128 MiB</option></select></label><label>Passes <select class="passes"><option>3</option><option>4</option></select></label><label>Lanes <select class="lanes"><option>1</option><option>2</option><option selected>4</option></select></label></div><label class="pbkdf2" hidden>PBKDF2 iterations <input type="number" min="600000" max="2000000" step="100000" value="600000"></label><div class="credential"><label>Passphrase <input type="password" autocomplete="off" maxlength="4096"></label><label>Optional keyfile <input type="file"></label></div>';f.querySelector('legend').textContent=`Layer ${i+1} (outer → inner)`;f.querySelector('.algorithm').onchange=()=>{$('profile').value='custom';};f.querySelector('.kdf').onchange=()=>{const argon=f.querySelector('.kdf').value==='Argon2id';f.querySelector('.argon2').hidden=!argon;f.querySelector('.pbkdf2').hidden=argon;};$('layers').append(f);}const sel=f.querySelector('.algorithm');sel.value=$('profile').value==='high'?(i===0?'AES-256-GCM':'XChaCha20-Poly1305'):$('profile').value==='standard'?'AES-256-GCM':old[i]?sel.value:(i%2?'XChaCha20-Poly1305':'AES-256-GCM');f.querySelector('.credential').hidden=i>0&&!$('individual').checked;const pass=f.querySelector('input[data-pass],input[type=password]');pass.dataset.pass='true';pass.type=$('reveal').checked?'text':'password';}}
-  $('profile').onchange=()=>{if($('profile').value!=='custom')$('count').value=$('profile').value==='high'?'2':'1';renderLayers();};$('count').onchange=()=>{$('profile').value='custom';renderLayers();};$('individual').onchange=()=>{[...$('layers').querySelectorAll('.credential')].forEach((el,i)=>el.hidden=i>0&&!$('individual').checked);};renderLayers();
-  // Generated passphrases remain masked until explicitly revealed.
-  const passwordInput=f=>f.querySelector('input[data-pass],input[type=password]');
-  // Regenerate button can be clicked repeatedly after revealing fields.
-  $('generate').onclick=()=>{const fields=[...$('layers').querySelectorAll('fieldset')].map(passwordInput);const first=C.b64(C.random(24)).replace(/\+/g,'-').replace(/\//g,'_');fields.forEach((f,i)=>{f.value=i&&$('individual').checked?C.b64(C.random(24)).replace(/\+/g,'-').replace(/\//g,'_'):first;f.dataset.pass='true';f.type='password';});$('reveal').checked=false;};
-  $('reveal').onchange=()=>{for(const f of $('layers').querySelectorAll('fieldset')){const p=passwordInput(f);p.dataset.pass='true';p.type=$('reveal').checked?'text':'password';}};
-  $('clear-secrets').onclick=()=>{if(busy)return;for(const f of $('layers').querySelectorAll('fieldset')){const p=passwordInput(f);p.value='';p.type='password';f.querySelector('input[type=file]').value='';}$('reveal').checked=false;$('status').textContent='Credential fields cleared. Browser memory cannot be reliably zeroized.';};
-  let out=null,busy=false;
-  $('encrypt').onclick=async()=>{if(busy)return;busy=true;$('encrypt').disabled=true;$('result').hidden=true;out=null;let credentials=[];try{C.check(!!crypto.subtle,'Web Crypto unavailable; use local file or HTTPS');const files=[...$('files').files];C.check(files.length>0&&files.length<=256,'Select 1–256 files');const base=C.safeName($('name').value.trim().replace(/\.pefex\.html$/i,''));C.check(base.length<=200,'Filename too long');const filename=base+'.pefex.html';const fields=[...$('layers').querySelectorAll('fieldset')];const shared=!$('individual').checked;const plans=fields.map((f,i)=>{
-        const value=selector=>f.querySelector(selector).value;
-        const kdf=value('.kdf');
-        const cost=kdf==='Argon2id'?{kdfVersion:19,memoryKiB:Number(value('.memory')),passes:Number(value('.passes')),lanes:Number(value('.lanes'))}:
-          {iter:Number(value('.pbkdf2 input'))};
-        return {alg:value('.algorithm'),kdf,...cost,index:i+1,total:fields.length,reuse:i>0&&shared};
-      });for(let i=0;i<fields.length;i++){const f=fields[shared?0:i],password=passwordInput(f).value,keyfile=f.querySelector('input[type=file]').files[0];C.check(password.length>=12&&C.utf(password).length<=4096,'Choose a passphrase of at least 12 characters per layer');C.check(!keyfile||keyfile.size>0&&keyfile.size<=16*1024*1024,'Keyfile must be 1 byte to 16 MiB');credentials.push({password,keyfile:keyfile?await C.hash(new Uint8Array(await keyfile.arrayBuffer())):null});}const expiry=$('expiry').value||null;const manifest={format:1,appVersion:'0.2.1',layers:plans.map(({alg,index,total,reuse,...kdf},i)=>({algorithm:alg,...kdf,keyfile:!!credentials[i].keyfile})),implementation:{AES:'Web Crypto',XChaCha:'Vendored XChaCha20-Poly1305',Argon2id:'hash-wasm'},expiryPolicy:'advisory',application:'embedded clean copy'};
-      $('status').textContent='Packing files and portable application…';const bytes=await pack.create(files,plans,credentials,{compress:$('compress').checked,padding:$('padding').checked,expiry,manifest},(i,n,t)=>{$('status').textContent=`Layer ${i}: ${n}/${t} chunks`;});const sha256=C.hex(await C.hash(bytes)),sha512=C.hex(await C.hash(bytes,'SHA-512'));out={filename,bytes,sha256,sha512};$('sha256').value=sha256;$('sha512').value=sha512;$('status').textContent=`Created ${(bytes.length/1024/1024).toFixed(2)} MiB. Save your passphrases before closing this page.`;$('result').hidden=false;
-    }catch(e){$('status').textContent=e.message||'Encryption failed';}finally{busy=false;$('encrypt').disabled=false;credentials=[];}};
-  $('download').onclick=()=>{if(out)C.download(out.filename,out.bytes,'text/html');};$('hashdownload').onclick=()=>{if(out)C.download(out.filename+'.checksums.txt',C.utf('SHA-256: '+out.sha256+'\nSHA-512: '+out.sha512+'\nFilename: '+out.filename+'\n'),'text/plain');};
-  $('export').onclick=async()=>{try{C.download('pefex.html',await clean(),'text/html');}catch(e){$('status').textContent=e.message;}};
-  $('verify').onclick=async()=>{const btn=$('verify'),s=$('verification');btn.disabled=true;try{const f=$('verify-file').files[0];C.check(f&&f.size<=128*1024*1024,'Select a file up to 128 MiB');const expected=$('expected').value.trim().toLowerCase();C.check(!expected||/^(?:[0-9a-f]{64}|[0-9a-f]{128})$/.test(expected),'Enter a valid hex checksum');const b=new Uint8Array(await f.arrayBuffer());const x=C.hex(await C.hash(b)),y=C.hex(await C.hash(b,'SHA-512'));s.textContent=(expected?((expected===x||expected===y)?'MATCH — bytes match the supplied checksum. This does not prove sender identity or code safety.':'MISMATCH — do not open the file.'):'No reference checksum entered.')+'\nSHA-256: '+x+'\nSHA-512: '+y+'\nOuter HTML template: '+(await pack.inspect(b)?'EXACT MATCH to this PEFEX release (encrypted stages are not verified).':'UNKNOWN / modified / not a PEFEX container. This is not a malware verdict.');}catch(e){s.textContent=e.message;}finally{btn.disabled=false;}};
+  let activeTab=null;
+  function showTab(id,focus=false){
+    for(const [name] of tools){
+      const selected=name===id, tab=$('tab-'+name), panel=$('panel-'+name);
+      tab.setAttribute('aria-selected',String(selected));
+      tab.tabIndex=selected?0:-1;
+      panel.hidden=!selected;
+    }
+    const files=id==='advanced'?$('advanced-files'):id==='encrypt'?$('quick-files'):null;
+    if(files&&$('file-field').parentNode!==files)files.append($('file-field'));
+    activeTab=id;
+    if(focus)$('tab-'+id).focus();
+  }
+  tools.forEach(([id],index)=>{
+    const tab=$('tab-'+id), panel=$('panel-'+id);
+    panel.setAttribute('role','tabpanel');
+    panel.setAttribute('aria-labelledby',tab.id);
+    tab.onclick=()=>showTab(id);
+    tab.onkeydown=event=>{
+      const end=tools.length-1;
+      const next={ArrowLeft:(index+end)%tools.length,ArrowRight:(index+1)%tools.length,Home:0,End:end}[event.key];
+      if(next===undefined)return;
+      event.preventDefault();
+      showTab(tools[next][0],true);
+    };
+  });
+  showTab('encrypt');
+
+  function segments(label,name,choices,selected,change,radioClass=''){
+    const wrapper=document.createElement('div'), heading=document.createElement('span');
+    const group=document.createElement('div');
+    heading.className='segment-heading';
+    heading.id='legend-'+name;
+    heading.textContent=label;
+    group.className='segments';
+    group.setAttribute('role','radiogroup');
+    group.setAttribute('aria-labelledby',heading.id);
+    for(const [value,text] of choices){
+      const option=document.createElement('label'), radio=document.createElement('input'), title=document.createElement('span');
+      radio.type='radio';
+      radio.name=name;
+      radio.value=value;
+      radio.checked=value===selected;
+      radio.className=radioClass;
+      radio.onchange=change;
+      title.textContent=text;
+      option.append(radio,title);
+      group.append(option);
+    }
+    wrapper.append(heading,group);
+    return wrapper;
+  }
+  const choices=(...values)=>values.map(value=>[String(value),String(value)]);
+  const chosen=(area,name)=>area.querySelector(`[name="${name}"]:checked`).value;
+  const choose=(area,name,value)=>{area.querySelector(`[name="${name}"][value="${value}"]`).checked=true;};
+  const layerFields=()=>$('layers').querySelectorAll('fieldset');
+  const passwordInput=field=>field.querySelector('[data-pass]');
+  $('profile').append(segments('Profile','profile',[
+    ['standard','Standard'],['high','Two algorithms'],['custom','Custom'],
+  ],'standard',()=>{
+    const profile=chosen($('profile'),'profile');
+    if(profile!=='custom'){
+      const count=profile==='high'?2:1;
+      if(!confirmLayerRemoval(count)){
+        choose($('profile'),'profile','custom');
+        return;
+      }
+      choose($('count'),'count',count);
+    }
+    renderLayers();
+  }));
+  $('count').append(segments('Number of layers','count',choices(1,2,3,4,5),'1',()=>{
+    if(!confirmLayerRemoval(Number(chosen($('count'),'count')))){
+      choose($('count'),'count',layerFields().length);
+      return;
+    }
+    choose($('profile'),'profile','custom');
+    renderLayers();
+  }));
+  function confirmLayerRemoval(count){
+    return count>=layerFields().length||confirm('Remove the extra layers and discard their settings and credentials?');
+  }
+  function createLayer(index){
+    const field=document.createElement('fieldset');
+    field.innerHTML=`<legend>Layer ${index+1} (outer → inner)</legend>
+      <div class="algorithm-slot"></div><div class="kdf-slot"></div>
+      <div class="argon2 advanced-grid"></div>
+      <label class="pbkdf2 field" hidden>PBKDF2 iterations<input type="number" min="600000" max="2000000" step="1" value="600000"></label>
+      <div class="credential"><label class="field">Password<input data-pass type="password" autocomplete="new-password" maxlength="4096"></label>
+      <label class="field">Keyfile <small>(optional)</small><input type="file"></label></div>`;
+    const custom=()=>choose($('profile'),'profile','custom');
+    field.querySelector('.algorithm-slot').append(segments('Algorithm','algorithm-'+index,choices(standard,xchacha),
+      index%2?xchacha:standard,custom,'algorithm'));
+    const argon=field.querySelector('.argon2'), pbkdf=field.querySelector('.pbkdf2');
+    field.querySelector('.kdf-slot').append(segments('Key derivation','kdf-'+index,choices('Argon2id','PBKDF2-SHA256'),
+      'Argon2id',event=>{
+        const isArgon=event.target.value==='Argon2id';
+        argon.hidden=!isArgon;
+        pbkdf.hidden=isArgon;
+        custom();
+      },'kdf'));
+    argon.append(
+      segments('Memory','memory-'+index,[['65536','64 MiB'],['98304','96 MiB'],['131072','128 MiB']],'65536',custom),
+      segments('Passes','passes-'+index,choices(3,4),'3',custom),
+      segments('Lanes','lanes-'+index,choices(1,2,4),'4',custom),
+    );
+    return field;
+  }
+  function renderLayers(){
+    const count=Number(chosen($('count'),'count')), profile=chosen($('profile'),'profile');
+    const fields=[...layerFields()];
+    for(const extra of fields.splice(count))extra.remove();
+    for(let i=0;i<count;i++){
+      const field=fields[i]||createLayer(i);
+      if(!fields[i])$('layers').append(field);
+      if(profile!=='custom')choose(field,'algorithm-'+i,profile==='high'&&i>0?xchacha:standard);
+      field.querySelector('.credential').hidden=i>0&&!$('individual').checked;
+      passwordInput(field).type=$('reveal').checked?'text':'password';
+    }
+  }
+  $('individual').onchange=renderLayers;
+  $('reveal').onchange=renderLayers;
+  renderLayers();
+
+  function randomPassword(){return C.b64(C.random(24)).replace(/\+/g,'-').replace(/\//g,'_');}
+  $('generate').onclick=()=>{
+    if(busy)return;
+    invalidateResult('advanced');
+    const first=randomPassword();
+    for(const [i,field] of [...layerFields()].entries()){
+      passwordInput(field).value=i&&$('individual').checked?randomPassword():first;
+    }
+    $('reveal').checked=true;
+    renderLayers();
+    $('advanced-status').textContent='Passwords generated. Save them before closing this page.';
+  };
+  $('clear-secrets').onclick=()=>{
+    if(busy)return;
+    invalidateResult();
+    $('quick-password').value='';
+    for(const field of layerFields()){
+      passwordInput(field).value='';
+      field.querySelector('input[type=file]').value='';
+    }
+    $('reveal').checked=false;
+    renderLayers();
+    $('advanced-status').textContent='Password and keyfile fields cleared.';
+  };
+  function expertPlans(fields,shared){
+    return fields.map((field,i)=>{
+      const read=name=>chosen(field,name+'-'+i);
+      const kdf=read('kdf');
+      const cost=kdf==='Argon2id'?{...defaultCost,memoryKiB:Number(read('memory')),passes:Number(read('passes')),lanes:Number(read('lanes'))}:
+        {kdf,iter:Number(field.querySelector('.pbkdf2 input').value)};
+      return {alg:read('algorithm'),...cost,index:i+1,total:fields.length,reuse:i>0&&shared};
+    });
+  }
+  function outputName(files,custom){
+    if(custom.trim()){
+      const name=C.safeName(custom.trim().replace(/\.pefex\.html$/i,''));
+      C.check(name.length<=200,'Choose a container name of at most 200 characters.');
+      return name+'.pefex.html';
+    }
+    const name=files.length===1?files[0].name.replace(/\.[^.]+$/,'').slice(0,200):'encrypted-files';
+    const base=(!name||name==='.'||name==='..')?'encrypted-file':name;
+    return C.safeName(base)+'.pefex.html';
+  }
+  let busy=false, out=null;
+  function invalidateResult(mode){
+    if(mode&&$('result').parentElement.id!==mode+'-result')return;
+    $('result').hidden=true;
+    out=null;
+  }
+  $('files').onchange=()=>{
+    if(busy)return;
+    invalidateResult();
+    $('status').textContent='';
+    $('advanced-status').textContent='';
+  };
+  for(const mode of ['quick','advanced']){
+    $(mode+'-form').addEventListener('input',event=>{
+      if(!busy&&event.target!==$('files'))invalidateResult(mode);
+    });
+  }
+  async function encrypt(advanced){
+    if(busy)return;
+    busy=true;
+    const form=$(advanced?'advanced-form':'quick-form');
+    const otherButton=$(advanced?'encrypt':'advanced-encrypt');
+    const controls=[...form.elements,otherButton].filter(field=>!field.disabled);
+    const status=$(advanced?'advanced-status':'status');
+    invalidateResult();
+    for(const field of controls)field.disabled=true;
+    try{
+      C.check(typeof crypto.subtle!=='undefined','Use a browser that supports Web Crypto for local files.');
+      const files=[...$('files').files];
+      C.check(files.length>0&&files.length<=256,'Choose 1–256 files.');
+      const filename=outputName(files,advanced?$('name').value:'');
+      const shared=!$('individual').checked, fields=[...layerFields()];
+      const plans=advanced?expertPlans(fields,shared):[{alg:standard,...defaultCost,index:1,total:1,reuse:false}];
+      const inputs=plans.map((_,i)=>{
+        if(!advanced)return {password:$('quick-password').value};
+        const field=fields[shared?0:i];
+        return {password:passwordInput(field).value,file:field.querySelector('input[type=file]').files[0]};
+      });
+      const expiry=advanced?$('expiry').value||null:null;
+      const compress=!advanced||$('compress').checked, padding=advanced&&$('padding').checked;
+      status.textContent='Encrypting your files…';
+      const credentials=[];
+      for(const {password,file} of inputs){
+        C.check(password.length>=12&&C.utf(password).length<=4096,'Choose a password with at least 12 characters.');
+        C.check(!file||file.size>0&&file.size<=16*1024*1024,'Choose a keyfile from 1 byte to 16 MiB.');
+        credentials.push({password,keyfile:file?await C.hash(new Uint8Array(await file.arrayBuffer())):null});
+      }
+      const manifest={format:1,appVersion:VERSION,
+        layers:plans.map(({alg,index,total,reuse,...kdf},i)=>({algorithm:alg,...kdf,keyfile:!!credentials[i].keyfile})),
+        implementation:{AES:'Web Crypto',XChaCha:'Vendored XChaCha20-Poly1305',Argon2id:'hash-wasm'},
+        expiryPolicy:'advisory',application:'embedded clean copy'};
+      const bytes=await pack.create(files,plans,credentials,{compress,padding,expiry,manifest},
+        (layer,n,total)=>{if(advanced)status.textContent=`Encrypting layer ${layer}: ${n}/${total} chunks…`;});
+      const sha256=C.hex(await C.hash(bytes)), sha512=C.hex(await C.hash(bytes,'SHA-512'));
+      out={filename,bytes,sha256,sha512};
+      $('sha256').value=sha256;
+      $('sha512').value=sha512;
+      $('result-details').open=false;
+      $(advanced?'advanced-result':'quick-result').append($('result'));
+      status.textContent='';
+      $('result').hidden=false;
+      if(activeTab===(advanced?'advanced':'encrypt'))$('download').focus();
+    }catch(error){status.textContent=error.message||'Encryption failed.';}
+    finally{
+      busy=false;
+      for(const field of controls)field.disabled=false;
+    }
+  }
+  $('quick-form').onsubmit=event=>{event.preventDefault();void encrypt(false);};
+  $('advanced-form').onsubmit=event=>{event.preventDefault();void encrypt(true);};
+  $('download').onclick=()=>{if(out)C.download(out.filename,out.bytes,'text/html');};
+  $('hashdownload').onclick=()=>{
+    if(!out)return;
+    const {filename,sha256,sha512}=out;
+    C.download(filename+'.checksums.txt',C.utf(`SHA-256: ${sha256}\nSHA-512: ${sha512}\nFilename: ${filename}\n`),'text/plain');
+  };
+  $('export').onclick=async()=>{
+    try{C.download('pefex.html',await pack.clean(),'text/html');}
+    catch(error){$('export-status').textContent=error.message;}
+  };
+
+  function showVerification(tone,title,detail){
+    const result=$('verification'), mark=document.createElement('span'), body=document.createElement('div');
+    const heading=document.createElement('strong'), message=document.createElement('p');
+    result.dataset.tone=tone;
+    mark.className='outcome-mark';
+    mark.setAttribute('aria-hidden','true');
+    mark.textContent=tone==='success'?'✓':tone==='error'?'!':'i';
+    heading.textContent=title;
+    message.textContent=detail;
+    body.append(heading,message);
+    result.replaceChildren(mark,body);
+    result.hidden=false;
+  }
+  let verifyRevision=0;
+  function resetVerification(){
+    verifyRevision++;
+    $('verification').hidden=true;
+    $('verification-details').hidden=true;
+  }
+  $('verify-file').onchange=resetVerification;
+  $('expected').oninput=resetVerification;
+  $('verify-form').onsubmit=async event=>{
+    event.preventDefault();
+    resetVerification();
+    const revision=verifyRevision, button=$('verify'), details=$('verification-details');
+    button.disabled=true;
+    try{
+      const file=$('verify-file').files[0], expected=$('expected').value.trim().toLowerCase();
+      C.check(file&&file.size<=128*1024*1024,'Choose a file up to 128 MiB.');
+      C.check(!expected||/^(?:[a-f0-9]{64}|[a-f0-9]{128})$/.test(expected),'Enter a valid SHA-256 or SHA-512 checksum.');
+      showVerification('neutral','Checking file…','No file content is run.');
+      const bytes=new Uint8Array(await file.arrayBuffer());
+      const [sha256,sha512,known]=await Promise.all([C.hash(bytes),C.hash(bytes,'SHA-512'),pack.inspect(bytes)]);
+      if(revision!==verifyRevision)return;
+      const x=C.hex(sha256), y=C.hex(sha512);
+      if(!expected)showVerification('neutral','Checksums calculated','Enter a checksum from a trusted source to check whether the file matches.');
+      else if(expected===x||expected===y)showVerification('success','Checksum matches','The file matches the checksum you entered. This does not prove who sent it or that it is safe to open.');
+      else showVerification('error','Checksum doesn’t match','Do not open this copy. Ask the sender for the file and checksum again.');
+      $('verification-values').textContent=`SHA-256: ${x}\nSHA-512: ${y}\nOuter template: ${known?'Matches this PEFEX build. Encrypted stages were not verified.':'Unknown, modified, or not a PEFEX container. This is not a malware verdict.'}`;
+      details.open=!expected;
+      details.hidden=false;
+    }catch(error){
+      if(revision===verifyRevision)showVerification('error','Couldn’t verify the file',error.message);
+    }finally{button.disabled=false;}
+  };
 }

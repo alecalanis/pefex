@@ -1,0 +1,14 @@
+v22.16.0
+
+> pefex-local@0.2.2 build
+> node scripts/build.mjs
+
+Built dist/pefex.html
+
+> pefex-local@0.2.2 build
+> node scripts/build.mjs
+
+Built dist/pefex.html
+pefex.html: OK
+c2aa0e6e09adc243ac963cd7371dddf391a23973d56573307743e88d7631ef74  pefex.html
+Two builds byte-identical.

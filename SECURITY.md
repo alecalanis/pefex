@@ -1,6 +1,6 @@
 # Security policy
 
-PEFEX 0.2.1 is an **experimental engineering preview**. It has not been independently audited. Offline end-to-end tests passed in desktop Chromium, Firefox, and WebKit; physical mobile devices are untested. Do not use it to protect irreplaceable or highly sensitive data. Test with disposable data and maintain backups.
+PEFEX 0.2.2 is an **experimental engineering preview**. It has not been independently audited. Offline end-to-end tests passed in desktop Chromium, Firefox, and WebKit; physical mobile devices are untested. Do not use it to protect irreplaceable or highly sensitive data. Test with disposable data and maintain backups.
 
 ## Trust rules
 

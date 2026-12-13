@@ -77,6 +77,17 @@ class BrowserTests(unittest.TestCase):
     def status(self, selector, text):
         expect(self.page.locator(selector)).to_contain_text(text, timeout=TIMEOUT)
 
+    def tab(self, name):
+        tab = self.page.locator(f'#tab-{name}')
+        tab.click()
+        expect(tab).to_have_attribute('aria-selected', 'true')
+        expect(self.page.locator(f'#panel-{name}')).to_be_visible()
+
+    def choose(self, radio):
+        # Click the visible segment label, not its visually hidden native input.
+        radio.locator('xpath=ancestor::label[1]').click()
+        expect(radio).to_be_checked()
+
     def download(self, selector, path, filename=None):
         with self.page.expect_download(timeout=TIMEOUT) as event:
             self.page.locator(selector).click()
@@ -87,33 +98,44 @@ class BrowserTests(unittest.TestCase):
         return path.read_bytes()
 
     def generate(self, profile='standard', individual=False, key=False, expiry='',
-                 padding=False, outer_algorithm=None, pbkdf2_layer=None):
+                 padding=False, outer_algorithm=None, pbkdf2_layer=None, pbkdf2_cost=None):
         p = self.page
-        p.locator('#profile').select_option(profile)
-        p.locator('#individual').set_checked(individual)
-        p.locator('#padding').set_checked(padding)
-        layers = p.locator('#layers fieldset')
-        if outer_algorithm:
-            layers.first.locator('select.algorithm').select_option(outer_algorithm)
-        if pbkdf2_layer is not None:
-            layers.nth(pbkdf2_layer).locator('select.kdf').select_option('PBKDF2-SHA256')
-            expect(layers.nth(pbkdf2_layer).locator('.pbkdf2')).to_be_visible()
-        if expiry:
-            p.locator('#expiry').fill(expiry)
         p.locator('#files').set_input_files([
             {'name': name, 'mimeType': 'application/octet-stream', 'buffer': data}
             for name, data in SAMPLE_FILES
         ])
+        advanced = (profile != 'standard' or individual or key or expiry or padding
+                    or outer_algorithm is not None or pbkdf2_layer is not None)
+        if not advanced:
+            p.locator('#quick-password').fill(PASSPHRASE)
+            return self.encrypt_and_download('generated.pefex.html')
+
+        self.tab('advanced')
+        self.choose(p.locator(f'input[name=profile][value="{profile}"]'))
+        p.locator('#individual').set_checked(individual)
+        if padding or expiry:
+            p.get_by_text('Compression, padding and expiry', exact=True).click()
+            p.locator('#padding').set_checked(padding)
+            if expiry:
+                p.locator('#expiry').fill(expiry)
+        layers = p.locator('#layers fieldset')
+        if outer_algorithm:
+            self.choose(layers.first.locator(f'input.algorithm[value="{outer_algorithm}"]'))
+        if pbkdf2_layer is not None:
+            self.choose(layers.nth(pbkdf2_layer).locator('input.kdf[value="PBKDF2-SHA256"]'))
+            expect(layers.nth(pbkdf2_layer).locator('.pbkdf2')).to_be_visible()
+            if pbkdf2_cost is not None:
+                layers.nth(pbkdf2_layer).locator('.pbkdf2 input').fill(str(pbkdf2_cost))
         layers.nth(0).locator('input[type=password]').fill(PASSPHRASE)
         if individual:
             layers.nth(1).locator('input[type=password]').fill(SECOND)
         if key:
             layers.nth(0).locator('input[type=file]').set_input_files(KEYFILE)
-        return self.encrypt_and_download('generated.pefex.html')
+        return self.encrypt_and_download('generated.pefex.html', advanced=True)
 
-    def encrypt_and_download(self, name):
+    def encrypt_and_download(self, name, advanced=False):
         p = self.page
-        p.locator('#encrypt').click()
+        p.locator('#advanced-encrypt' if advanced else '#encrypt').click()
         expect(p.locator('#result')).to_be_visible(timeout=TIMEOUT)
         output = self.path / name
         data = self.download('#download', output)
@@ -148,13 +170,21 @@ class BrowserTests(unittest.TestCase):
     def test_standard_wrong_password_keyfile_and_verifier(self):
         path, data = self.generate(key=True, padding=True, expiry='2000-01-01')
         p = self.page
+        self.tab('verify')
         p.locator('#verify-file').set_input_files(path)
+        p.locator('#verify').click()
+        self.status('#verification', 'Checksums calculated')
+        expect(p.locator('#verification')).to_have_attribute('data-tone', 'neutral')
         p.locator('#expected').fill(hashlib.sha256(data).hexdigest())
         p.locator('#verify').click()
-        self.status('#verification', re.compile('^MATCH'))
+        self.status('#verification', 'Checksum matches')
+        expect(p.locator('#verification')).to_have_attribute('data-tone', 'success')
+        expect(p.locator('#verification .outcome-mark')).to_have_text('✓')
         p.locator('#expected').fill('0' * 64)
+        expect(p.locator('#verification')).to_be_hidden()
         p.locator('#verify').click()
-        self.status('#verification', re.compile('^MISMATCH'))
+        self.status('#verification', re.compile(r'Checksum doesn.t match'))
+        expect(p.locator('#verification')).to_have_attribute('data-tone', 'error')
 
         self.open_container(path)
         self.status('#stage-info', 'Argon2id')
@@ -163,8 +193,10 @@ class BrowserTests(unittest.TestCase):
         self.enter(PASSPHRASE, {**KEYFILE, 'buffer': b'wrong key material'})
         self.assert_rejected()
         self.enter(PASSPHRASE, KEYFILE)
+        expect(p.locator('.outcome[data-tone=success]')).to_be_visible(timeout=TIMEOUT)
         self.status('#expiry', 'past its requested expiry')
         self.assert_downloaded_files(SAMPLE_FILES)
+        p.get_by_text('Embedded app and encryption details', exact=True).click()
         clean = self.path / 'clean.html'
         data = self.download('#clean', clean, filename='pefex.html')
         self.assertEqual(data, APP.read_bytes())
@@ -205,8 +237,8 @@ class BrowserTests(unittest.TestCase):
     def test_trusted_recovery_migration_and_legacy(self):
         p = self.page
         original = LEGACY.read_bytes()
+        self.tab('decrypt')
         p.locator('#recover-file').set_input_files(LEGACY)
-        p.locator('#recover-load').click()
         expect(p.locator('#recover-form')).to_be_visible(timeout=TIMEOUT)
         p.locator('#recover-pass').fill('bad password')
         p.locator('#recover-unlock').click()
@@ -215,12 +247,13 @@ class BrowserTests(unittest.TestCase):
         expect(p.locator('#recover-results button')).to_have_count(0)
         p.locator('#recover-pass').fill(PASSPHRASE)
         p.locator('#recover-unlock').click()
-        self.status('#recover-status', 'All layers authenticated')
+        expect(p.locator('#panel-decrypt .outcome[data-tone=success]')).to_be_visible(timeout=TIMEOUT)
         result = self.download('#recover-results button', self.path / 'recovered.txt', 'x.txt')
         self.assertEqual(result, b'test')
         expect(p.locator('#clean')).to_have_count(0)
         p.locator('#recover-migrate').click()
-        p.locator('#layers fieldset input[type=password]').first.fill(SECOND)
+        expect(p.locator('#tab-encrypt')).to_have_attribute('aria-selected', 'true')
+        p.locator('#quick-password').fill(SECOND)
         migrated, _ = self.encrypt_and_download('migrated.pefex.html')
         self.assertEqual(LEGACY.read_bytes(), original)
         self.open_container(migrated)
@@ -231,7 +264,9 @@ class BrowserTests(unittest.TestCase):
 
     def test_detached_signature(self):
         p = self.page
+        self.tab('signatures')
         p.locator('#sign-file').set_input_files(LEGACY)
+        p.locator('#signing-options summary').click()
         p.locator('#sign-key').click()
         self.status('#sign-fingerprint', 'Session key fingerprint:')
         fingerprint = p.locator('#sign-fingerprint').inner_text().split(': ', 1)[1]
@@ -242,12 +277,14 @@ class BrowserTests(unittest.TestCase):
         self.status('#signature-status', 'UNTRUSTED identity')
         p.locator('#trusted-fingerprint').fill(fingerprint)
         p.locator('#verify-signature').click()
-        self.status('#signature-status', re.compile('^VALID —'))
+        self.status('#signature-status h3', re.compile('^VALID —'))
+        expect(p.locator('#signature-status')).to_have_attribute('data-tone', 'success')
         p.locator('#sign-file').set_input_files({
             'name': 'changed.txt', 'mimeType': 'text/plain', 'buffer': b'changed',
         })
         p.locator('#verify-signature').click()
-        self.status('#signature-status', re.compile('^INVALID'))
+        self.status('#signature-status h3', re.compile('^INVALID'))
+        expect(p.locator('#signature-status')).to_have_attribute('data-tone', 'error')
 
     def test_outer_xchacha(self):
         path, _ = self.generate(outer_algorithm='XChaCha20-Poly1305')
@@ -257,9 +294,10 @@ class BrowserTests(unittest.TestCase):
         self.assert_downloaded_files(SAMPLE_FILES[:1])
 
     def test_pbkdf2_writer_and_legacy_direct(self):
-        path, _ = self.generate(pbkdf2_layer=0)
+        path, _ = self.generate(pbkdf2_layer=0, pbkdf2_cost=600001)
         self.open_container(path)
         self.status('#stage-info', 'PBKDF2-SHA256')
+        self.status('#stage-info', re.compile(r'600\D?001'))
         self.enter(PASSPHRASE)
         self.assert_downloaded_files(SAMPLE_FILES[:1])
 
@@ -297,6 +335,58 @@ class BrowserTests(unittest.TestCase):
         path, _ = self.generate()
         self.open_container(path)
         probe()
+
+    def test_tab_keyboard_navigation_and_exclusive_choices(self):
+        p = self.page
+        quick = p.locator('#panel-encrypt')
+        encrypt = p.locator('#tab-encrypt')
+        decrypt = p.locator('#tab-decrypt')
+        expect(encrypt).to_have_attribute('aria-selected', 'true')
+        for field in ('#files', '#quick-password', '#encrypt'):
+            expect(quick.locator(field)).to_be_visible()
+        expect(p.locator('#panel-advanced')).to_be_hidden()
+        expect(p.locator('#panel-verify')).to_be_hidden()
+        p.locator('#quick-password').fill(PASSPHRASE)
+
+        encrypt.focus()
+        encrypt.press('ArrowRight')
+        expect(decrypt).to_be_focused()
+        expect(decrypt).to_have_attribute('aria-selected', 'true')
+        expect(p.locator('#panel-decrypt')).to_be_visible()
+        expect(quick).to_be_hidden()
+        decrypt.press('Home')
+        expect(encrypt).to_be_focused()
+        expect(quick.locator('#quick-password')).to_have_value(PASSPHRASE)
+
+        self.tab('advanced')
+        advanced = p.locator('#panel-advanced')
+        expect(advanced.locator('select')).to_have_count(0)
+        default = advanced.locator('input[name=profile][value=standard]')
+        high = advanced.locator('input[name=profile][value=high]')
+        expect(default).to_be_checked()
+        default.focus()
+        default.press('ArrowRight')
+        expect(high).to_be_checked()
+        expect(default).not_to_be_checked()
+        expect(advanced.locator('#layers fieldset')).to_have_count(2)
+
+    def test_quick_encrypt_keeps_defaults_after_advanced_changes(self):
+        p = self.page
+        p.set_viewport_size({'width': 390, 'height': 820})
+        self.tab('advanced')
+        self.choose(p.locator('input[name=profile][value=high]'))
+        self.choose(p.locator('#layers fieldset').first.locator('input.kdf[value="PBKDF2-SHA256"]'))
+        self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+
+        self.tab('encrypt')
+        path, _ = self.generate()
+        self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+        self.open_container(path)
+        self.status('#stage-title', 'Unlock files')
+        self.status('#stage-info', 'AES-256-GCM')
+        self.status('#stage-info', 'Argon2id')
+        self.enter(PASSPHRASE)
+        self.assert_downloaded_files(SAMPLE_FILES[:1])
 
 
 if __name__ == '__main__':

@@ -1,10 +1,16 @@
-# Agent handoff — PEFEX 0.2.1
+# Agent handoff — PEFEX 0.2.2
 
 ## Goal and constraints
 
 PEFEX exchanges files as one self-contained HTML with no recipient installation, backend, account, network or mandatory verifier. Each recursive stage authenticates before its explicit code runs; original files never execute automatically. The complete clean application is encrypted and recoverable by explicit export. A trusted clean copy or Python reader can recover data without executing sender code. A checksum, AEAD tag, or authenticated sender identity is not proof of safe code. Preserve format-1 PBKDF2 recovery, frozen fixtures and offline builds.
 
-## Delivered and verified
+## 0.2.2 interface
+
+- Default Encrypt tab asks only for files and a password. It uses AES-256-GCM and the existing default Argon2id profile. Advanced settings live in a separate tab and never change quick encryption.
+- Decrypt is the data-only reader. Both it and the standalone container show clear results without executing original files. Verify distinguishes a checksum match, mismatch, and calculated-only result; a match is not proof of safety or identity.
+- Short expert choices use native radio groups styled as buttons. Tabs work with arrows, Home and End. No runtime network, vendored dependency or format changes. All 30 offline browser checks passed (10 each on Chromium, Firefox, and WebKit), as did 28 Node/Python tests and the 10,000-input parser run. Two offline builds matched the recorded digest. See [0.2.2 desktop evidence](../tests/browser-results-0.2.2.txt) and [core evidence](../tests/results-0.2.2.txt). Narrow desktop viewport checks do not replace physical mobile testing.
+
+## Crypto and compatibility baseline (0.2.1)
 
 - Per-layer Argon2id v1.3 using pinned hash-wasm 4.12.0, default 64 MiB/3 passes/4 lanes, validated limits and no fallback. PBKDF2 is still explicitly selectable and old containers remain readable. The new extension is not readable by old data-only readers. See [the specification](./SPECIFICATION.md).
 - Pinned Noble Ciphers 2.5.0 replaces the old Go XChaCha runtime without changing the wire algorithm. See [vendor provenance and notices](../vendor/README.md), the [crypto lock](../vendor/crypto-lock.json) and [SBOM](../SBOM.json). Git baseline 3738ef2 preserves the old build and historical logs.

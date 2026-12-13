@@ -1,0 +1,154 @@
+v22.16.0
+Python 3.12.3
+
+> pefex-local@0.2.2 test
+> node --test tests/test_core.mjs tests/test_trust.mjs && python3 tests/test_reference.py && python3 tests/test_signature.py
+
+TAP version 13
+# Subtest: native AES-GCM known-answer: NIST empty plaintext, zero key and IV
+ok 1 - native AES-GCM known-answer: NIST empty plaintext, zero key and IV
+  ---
+  duration_ms: 6.259861
+  type: 'test'
+  ...
+# Subtest: XChaCha rejects changed tag and matches known-answer generated independently
+ok 2 - XChaCha rejects changed tag and matches known-answer generated independently
+  ---
+  duration_ms: 302.196729
+  type: 'test'
+  ...
+# Subtest: AES-256-GCM: chunk roundtrip, incorrect passphrase, mutated tag, truncation
+ok 3 - AES-256-GCM: chunk roundtrip, incorrect passphrase, mutated tag, truncation
+  ---
+  duration_ms: 1105.817058
+  type: 'test'
+  ...
+# Subtest: XChaCha20-Poly1305: chunk roundtrip, incorrect passphrase, mutated tag, truncation
+ok 4 - XChaCha20-Poly1305: chunk roundtrip, incorrect passphrase, mutated tag, truncation
+  ---
+  duration_ms: 1172.320078
+  type: 'test'
+  ...
+# Subtest: authenticated header and chunk order
+ok 5 - authenticated header and chunk order
+  ---
+  duration_ms: 553.458734
+  type: 'test'
+  ...
+# Subtest: fresh salt and nonce, keyfile mandatory
+ok 6 - fresh salt and nonce, keyfile mandatory
+  ---
+  duration_ms: 1058.872803
+  type: 'test'
+  ...
+# Subtest: five layers, two AEADs, independent passwords, gzip/pad, exact clean app, nonexecuted file bytes
+ok 7 - five layers, two AEADs, independent passwords, gzip/pad, exact clean app, nonexecuted file bytes
+  ---
+  duration_ms: 2674.046922
+  type: 'test'
+  ...
+# Subtest: HTML source and CSP hash, deterministic rebuild, SHA verification
+ok 8 - HTML source and CSP hash, deterministic rebuild, SHA verification
+  ---
+  duration_ms: 608.889403
+  type: 'test'
+  ...
+# Subtest: invalid frame lengths, KDF bounds, archive traversal, random malformed input
+ok 9 - invalid frame lengths, KDF bounds, archive traversal, random malformed input
+  ---
+  duration_ms: 266.017017
+  type: 'test'
+  ...
+# Subtest: Argon2id derives an independent known answer and requires both factors
+ok 10 - Argon2id derives an independent known answer and requires both factors
+  ---
+  duration_ms: 1950.020491
+  type: 'test'
+  ...
+# Subtest: safe reader reads old 0.1.0 archives without executing stages or exposing sender app
+ok 11 - safe reader reads old 0.1.0 archives without executing stages or exposing sender app
+  ---
+  duration_ms: 1449.464096
+  type: 'test'
+  ...
+# Subtest: safe reader ignores authenticated hostile stage code and outer HTML, supports retry and migration
+ok 12 - safe reader ignores authenticated hostile stage code and outer HTML, supports retry and migration
+  ---
+  duration_ms: 1853.657822
+  type: 'test'
+  ...
+# Subtest: reader rejects ambiguous payload, invalid encoding and unexpected sequence
+ok 13 - reader rejects ambiguous payload, invalid encoding and unexpected sequence
+  ---
+  duration_ms: 796.750414
+  type: 'test'
+  ...
+# Subtest: signature Ed25519: trusted and untrusted identity, changed file and changed signature
+ok 14 - signature Ed25519: trusted and untrusted identity, changed file and changed signature
+  ---
+  duration_ms: 80.687488
+  type: 'test'
+  ...
+# Subtest: independent Python signer to WebCrypto verifier
+ok 15 - independent Python signer to WebCrypto verifier
+  ---
+  duration_ms: 77.056602
+  type: 'test'
+  ...
+# Subtest: reject invalid expiry and encryption layer options
+ok 16 - reject invalid expiry and encryption layer options
+  ---
+  duration_ms: 0.391344
+  type: 'test'
+  ...
+# Subtest: clean HTML JS parses, CSP hash is bound to full script and no foreign scripts are automatically loaded by safe reader
+ok 17 - clean HTML JS parses, CSP hash is bound to full script and no foreign scripts are automatically loaded by safe reader
+  ---
+  duration_ms: 2.982624
+  type: 'test'
+  ...
+# Subtest: targeted malformed layer, archive, and stage metadata rejection
+ok 18 - targeted malformed layer, archive, and stage metadata rejection
+  ---
+  duration_ms: 3.48867
+  type: 'test'
+  ...
+# Subtest: strict signature JSON rejects duplicate fields and accepts both writer layouts
+ok 19 - strict signature JSON rejects duplicate fields and accepts both writer layouts
+  ---
+  duration_ms: 1.119083
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9761.267127
+test_bad_password (__main__.ReferenceTests.test_bad_password) ... ok
+test_five_layers (__main__.ReferenceTests.test_five_layers) ... ok
+test_mixed_kdf_and_keyfile (__main__.ReferenceTests.test_mixed_kdf_and_keyfile) ... ok
+test_shared_malformed_kdf_headers (__main__.ReferenceTests.test_shared_malformed_kdf_headers) ... ok
+test_standard (__main__.ReferenceTests.test_standard) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 2.366s
+
+OK
+test_duplicate_fields_and_windows_names (__main__.SignatureTests.test_duplicate_fields_and_windows_names) ... ok
+test_encrypted_persistent_key_and_exclusive_write (__main__.SignatureTests.test_encrypted_persistent_key_and_exclusive_write) ... ok
+test_old_reference_reader_compatibility (__main__.SignatureTests.test_old_reference_reader_compatibility) ... ok
+test_valid_invalid_untrusted (__main__.SignatureTests.test_valid_invalid_untrusted) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.300s
+
+OK
+
+> pefex-local@0.2.2 test:fuzz
+> node tests/fuzz_parsers.mjs 10000
+
+Parser fuzz: 10000 inputs, 2540 accepted, 34 V8 ranges exercised (seed 0x50454658)

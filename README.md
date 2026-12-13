@@ -2,20 +2,20 @@
 
 **Encrypt anywhere. Decrypt anywhere.** An experimental open, portable HTML encryption container. No backend, account, CDN, installation, or runtime network dependency. The recipient needs a compatible browser and the agreed credentials; independent verification is optional and strongly recommended before entering secrets into received HTML.
 
-**Version 0.2.1 / format 1 — engineering preview, not production-approved.** Offline desktop end-to-end tests passed on Chromium, Firefox, and WebKit. Physical mobile compatibility and an independent security audit are still outstanding. Keep originals and credentials; test with disposable data.
+**Version 0.2.2 / format 1 — engineering preview, not production-approved.** Offline desktop end-to-end tests passed on Chromium, Firefox, and WebKit. Physical mobile compatibility and an independent security audit are still outstanding. Keep originals and credentials; test with disposable data.
 
 ## Quick start
 
 1. Run `npm run build` to generate `dist/pefex.html` locally and open it in a current desktop browser. Static HTTPS hosting is also possible; never trust a hosted copy simply because it is hosted. Prefer a verified local copy.
-2. Select one or more files (up to 32 MiB total), choose a filename and a security profile. Use a generated high-entropy passphrase; save it securely. Optionally add a high-entropy keyfile and separate credentials for layers.
-3. Create and download `document.pefex.html`. The application calculates the SHA-256 and SHA-512 hashes over the **entire final HTML file**, not just the ciphertext. Save the checksum separately.
+2. On **Encrypt**, select one or more files (up to 32 MiB total), set a strong password, and click **Encrypt**. For a generated password, custom filename, extra layers, or a keyfile, use **Advanced**. Advanced settings do not change the quick Encrypt defaults.
+3. Download the encrypted `.pefex.html` file. The application calculates the SHA-256 and SHA-512 hashes over the **entire final HTML file**, not just the ciphertext. Expand **Checksums for independent verification** to download them separately. The wrapper filename is public and a single-file download may reuse the original basename. If the name is sensitive, use a neutral name in **Advanced** or rename the downloaded wrapper.
 4. Send the HTML as a file, and transmit the checksum and credentials via an authenticated independent channel. If mail software blocks active HTML attachments, use an approved file-transfer channel; do not bypass organizational security controls.
-5. The recipient can check the file with a previously trusted PEFEX verifier, `sha256sum`, or another independent hashing tool. The verifier also recognizes the exact outer HTML template of its own release. These checks are optional; unknown senders' HTML should not be executed.
-6. For unknown code provenance, use **Recover without executing sender code** in a separately trusted clean copy, or the Python recovery CLI. Otherwise open the received file, enter credentials, and download the recovered files. Each inner stage is authenticated before its explicit application component runs. Original files are offered only as downloads. A clean PEFEX application can be exported after the final layer; open that copy to encrypt or verify future files.
+5. The recipient can check the file in the **Verify** tab of a previously trusted PEFEX copy, `sha256sum`, or another independent hashing tool. The verifier also recognizes the exact outer HTML template of its own release. These checks are optional; unknown senders' HTML should not be executed.
+6. For unknown code provenance, use the **Decrypt** tab in a separately trusted clean copy, or the Python recovery CLI. Otherwise open the received file, enter credentials, and download the recovered files. Each inner stage is authenticated before its explicit application component runs. Original files are offered only as downloads. A clean PEFEX application can be exported after the final layer; open that copy to encrypt or verify future files.
 
 ## What is implemented
 
-| Feature | Release 0.2.1 |
+| Feature | Release 0.2.2 |
 |---|---|
 | Single self-contained HTML app, no runtime network | Implemented; desktop E2E passed |
 | Multi-file archive, encrypted names, optional gzip and padding | Implemented and core-tested |
@@ -54,7 +54,7 @@ The build is deterministic from the same source and vendored components. Encrypt
 
 ### Independent recovery without executing received HTML
 
-In the clean app, select **Recover without executing sender code**, inspect the file, and enter the credentials for each layer. The reader ignores sender code and the embedded application. Recovered files can be selected for new encryption using the trusted copy. The old container is unchanged; choose new credentials and verify the replacement before deleting originals.
+In the clean app, open **Decrypt**, select the encrypted file, and enter the credentials for each layer. The reader ignores sender code and the embedded application. Choose **Encrypt these files again** to load the recovered files into the quick **Encrypt** tab. The old container is unchanged; choose new credentials and verify the replacement before deleting originals.
 
 ```sh
 python3 reference/decrypt.py document.pefex.html recovered --sha256 <trusted-sha256>

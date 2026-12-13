@@ -10,7 +10,7 @@ The JSON object has exactly five fields: `v` integer 1; `alg` string `Ed25519-SH
 
 ## Browser workflow
 
-Open independently trusted clean PEFEX, select file, generate a session signing key, copy/share public fingerprint separately, sign and download JSON. The private key is non-extractable and not saved. Reload or generate a new key and the old signing identity is lost. For verification select file and signature and optionally supply the trusted fingerprint. The selected file is read as bytes only. No signing key is needed to verify. Browsers without native WebCrypto Ed25519 report an error; no silent algorithm substitution.
+Open **Signatures** in an independently trusted PEFEX copy, select a file, expand **Create a signature**, generate a session signing key, copy/share public fingerprint separately, sign and download JSON. The private key is non-extractable and not saved. Reload or generate a new key and the old signing identity is lost. For verification select file and signature and optionally supply the trusted fingerprint. The selected file is read as bytes only. No signing key is needed to verify. Browsers without native WebCrypto Ed25519 report an error; no silent algorithm substitution.
 
 ## Persistent CLI identity
 
@@ -22,7 +22,7 @@ python3 reference/signature.py sign signer.pem document.pefex.html document.sig.
 python3 reference/signature.py verify document.pefex.html document.sig.json --fingerprint YOUR_TRUSTED_HEX_FINGERPRINT
 ```
 
-Verify exit status: 0 valid and trusted; 2 valid but no matching trusted fingerprint; 1 invalid/error. The Python and JS implementations cross-verify in both directions in automated tests. The browser UI remains untested end-to-end due to local environment policy. Signing does not prove that the signer endpoint or encryptor is uncompromised. No automatic trust store, revocation, key rotation or publisher identity has been deployed.
+Verify exit status: 0 valid and trusted; 2 valid but no matching trusted fingerprint; 1 invalid/error. The Python and JS implementations cross-verify in both directions in automated tests. Detached signature verification passed offline desktop end-to-end tests on Chromium, Firefox, and WebKit; see the [browser log](../tests/browser-results-0.2.2.txt). Signing does not prove that the signer endpoint or encryptor is uncompromised. No automatic trust store, revocation, key rotation or publisher identity has been deployed.
 
 ## Release manifest preparation
 

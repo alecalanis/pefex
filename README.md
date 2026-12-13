@@ -77,4 +77,4 @@ Sign or verify complete file bytes in the clean app. Browser signing keys are se
 - `reference/`: independent recovery implementation.
 - `.github/workflows/ci.yml`: proposed automated checks (not executed on GitHub here).
 
-Read [SECURITY.md](SECURITY.md) before use, and [docs/HANDOFF.md](docs/HANDOFF.md) before extending this code. PEFEX is a working project name; full trademark clearance is still outstanding. PEFEX-specific code: MIT; embedded dependencies retain their upstream notices.
+Read [SECURITY.md](SECURITY.md) before use, and [docs/HANDOFF.md](docs/HANDOFF.md) before extending this code. PEFEX is a working project name. Preliminary screening is complete; [formal trademark clearance remains pending](docs/SECURITY_REVIEW.md). PEFEX-specific code: MIT; embedded dependencies retain their upstream notices.

@@ -6,7 +6,7 @@
 
 Argon2id 64 MiB, 3 passes and 4 lanes for each layer, Node 22.16.0. Core timings are medians of 3 samples. In the independent trust benchmark the 32 MiB workloads reached 444–447 MiB process lifetime maximum RSS. Keep the 32 MiB cap; this is not browser peak or an isolated recovery allocation. See [core output](./run-0.2.1.log) and [trust output](./trust-run-0.2.1.log).
 
-Desktop UI latency on Intel i9-9900K (Playwright, offline local file, 1 KiB synthetic AES single layer). Median create/unlock wall time in seconds, three runs per setting; this is not isolated KDF time or a mobile test.
+Desktop UI latency (Playwright, offline local file, 1 KiB synthetic AES single layer). Median create/unlock wall time in seconds, three runs per setting; this is not isolated KDF time or a mobile test.
 
 | Engine | Argon2id 64 MiB/3/4 | Argon2id 128 MiB/3/4 |
 |---|---:|---:|

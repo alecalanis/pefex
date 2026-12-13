@@ -2,7 +2,7 @@
 
 ## 0.1.0 — initial engineering preview
 
-Implemented: deterministic self-contained clean app and recursive encrypted wrapper, AES-GCM and XChaCha, PBKDF2, 1–5 layers, shared/independent credentials, optional keyfiles, archive gzip and padding, advisory expiration, SHA-256/SHA-512 verification, exact known outer template recognition, independently recoverable format, embedded clean application, code-only distribution with no runtime network dependencies, tests and core benchmarks. Not audited. Browser E2E blocked in the authoring environment.
+Implemented: deterministic self-contained clean app and recursive encrypted wrapper, AES-GCM and XChaCha, PBKDF2, 1–5 layers, shared/independent credentials, optional keyfiles, archive gzip and padding, advisory expiration, SHA-256/SHA-512 verification, exact known outer template recognition, independently recoverable format, embedded clean application, code-only distribution with no runtime network dependencies, tests and core benchmarks. Not audited. Browser policy blocked local-file tests before page load.
 
 ## 0.2.0 — trusted recovery and signatures
 
@@ -23,7 +23,7 @@ Default Encrypt with only files and password, separate Advanced settings, keyboa
 - Re-encryption and reopening passed offline desktop browser tests. Validate on physical mobile devices and keep known-good originals until migration is verified. Cannot retroactively secure intercepted old copies.
 - Evaluate standardized `age` integration as an alternative suite with its own parameters, not a claim that v1 payload is age-compatible. Consider replacing redundant stage source with independently validated stage templates while retaining code-in-container portability.
 - Optional interoperable public-key recipients and hybrid ML-KEM key encapsulation with established libraries and documented key authentication. Do not use unaudited public-key composition. Multiple recipients/secret sharing are separately reviewed extensions.
-- Obfuscation request recorded but not implemented. Ordinary release minification may be useful for size. Do not add anti-debugging tricks or hidden data corruption; these do not provide cryptographic security and reduce inspectability. Expiration stays advisory for offline documents. If actual time-limited access is needed, it is a separate architecture with a trusted external key-release service and loses offline autonomy.
+- The distribution is not obfuscated. Ordinary release minification may be useful for size. Do not add anti-debugging tricks or hidden data corruption; these do not provide cryptographic security and reduce inspectability. Expiration stays advisory for offline documents. If actual time-limited access is needed, it is a separate architecture with a trusted external key-release service and loses offline autonomy.
 
 ## 1.0 — stable audited format
 

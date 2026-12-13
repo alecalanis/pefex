@@ -1,4 +1,4 @@
-# Agent handoff — PEFEX 0.2.2
+# Project handoff — PEFEX 0.2.2
 
 ## Goal and constraints
 
@@ -25,6 +25,6 @@ PEFEX exchanges files as one self-contained HTML with no recipient installation,
 |---|---|---|
 | P0 | Real Android/iOS device tests | Record OS, browser and device model. Open a received HTML file offline, encrypt at default Argon2id cost, recover with both paths, retry credentials, export and reopen the embedded app, verify saved filenames and exact bytes. Measure latency and memory, including large inputs. Desktop WebKit does not establish iOS support. |
 | P0 | Independent security/code review | Review credential framing, chunk AAD/nonce allocation, parser and KDF resource bounds, dynamic execution, trust UI, signatures and build provenance. Extend coverage-guided and cross-language fuzzing and publish remediation. The dependency provenance checks and author-side review do not qualify. |
-| P1 | Public signing, security contact and support | Owner establishes an offline signing key, independently authenticated fingerprint, rotation and revocation. Sign a manifest over final HTML/SBOM/spec, verify it independently, and document supported devices and a private reporting channel. See [signature procedure](./SIGNATURES.md). Complete trademark and similarity clearance before public distribution. |
+| P1 | Public signing, security contact and support | Owner establishes an offline signing key, independently authenticated fingerprint, rotation and revocation. Sign a manifest over final HTML/SBOM/spec, verify it independently, and document supported devices and a private reporting channel. See [signature procedure](./SIGNATURES.md). Preliminary name screening is complete (PFX-16); formal clearance remains pending before public distribution. |
 | P1 | Real streaming and larger files | Prototype bounded Blob slicing, incremental encoding and output with a portable fallback. Never release unauthenticated chunks or code. Add a compatibility spec and real browser peak-memory benchmarks before raising the cap. Chunked AEAD alone is not streaming I/O. |
 | P1/P2 | Optional extensions | Persistent browser signer, hybrid PQ and multi-recipient envelopes, age or threshold interoperability, accessibility, localization and cancellation. Design as separate changes with explicit compatibility and tests. No anti-debugging, hidden corruption or enforced offline expiry. |

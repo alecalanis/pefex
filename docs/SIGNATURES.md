@@ -28,11 +28,11 @@ Verify exit status: 0 valid and trusted; 2 valid but no matching trusted fingerp
 
 Use the existing detached-signature profile for a manifest of release bytes. On
 an owner-controlled signing machine, build and run the release gates first.
-From the repository root, generate a manifest for the exact artifact set:
+From the repository root, set `RELEASE_KEY` to the location of the encrypted signing key outside the repository, then generate a manifest for the exact artifact set:
 
 ```sh
 sha256sum dist/pefex.html SBOM.json docs/SPECIFICATION.md docs/SIGNATURES.md > RELEASE.sha256
-python3 reference/signature.py sign /offline/location/release-key.pem RELEASE.sha256 RELEASE.sha256.sig.json
+python3 reference/signature.py sign "$RELEASE_KEY" RELEASE.sha256 RELEASE.sha256.sig.json
 ```
 
 Generate or store the encrypted private key outside the repository. Publish the

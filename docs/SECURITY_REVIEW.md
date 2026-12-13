@@ -1,6 +1,6 @@
 # Security review — engineering preview
 
-This is an author-side design/code review, **not an independent audit or penetration-test certification**. The table below records the 0.2.0 baseline; see the addenda for updates and current 0.2.2 evidence.
+This is an author-side design/code review, **not an independent audit or penetration-test certification**. The table records the 0.2.0 baseline, with the current status for PFX-16. The addenda cover subsequent changes and 0.2.2 evidence.
 
 | ID | Severity / status | Finding | Action |
 |---|---|---|---|
@@ -19,13 +19,13 @@ This is an author-side design/code review, **not an independent audit or penetra
 | PFX-13 | Low/medium, limited | Padding hides only small changes; compression can leak size for attacker-controlled correlated inputs. | No interactive encryption oracle/network service; optional gzip and padding; document leakage, avoid promises of traffic hiding. |
 | PFX-14 | Medium, open | CSP permits Blob scripts and WASM, necessary for authenticated dynamic stages; not a hard offline isolation guarantee. | No external sources or intentional networking; connect/form/frame restrictions; future external sandbox/network verification. |
 | PFX-15 | Medium, open | Untrusted public header can choose expensive allowed KDF or malformed inputs. | Strict bounds, canonical JSON, 5-layer limit. More extensive adversarial fuzzing and time/memory limits needed. |
-| PFX-16 | Low, open | Name PEFEX not formally trademark-cleared. | Complete DPMA/EUIPO similarity search before public distribution. |
+| PFX-16 | Low – preliminary screening completed, formal clearance pending | The screening does not establish trademark clearance. | Complete formal name clearance for the intended jurisdictions before public distribution. |
 
 ## Test evidence and release gates
 
 Executed: NIST AES-GCM known-answer, XChaCha output verified against independent system libsodium, authenticated chunk roundtrips for both AEADs, wrong credentials and keyfiles, altered tags/header/chunk order/truncation, fresh salt and nonce, five-layer recovery, gzip/padding, byte-identical application export, exact outer-template check, malformed-frame smoke fuzzing, independent Python cross-decryption, deterministic same-toolchain rebuild. See actual test logs, not just this summary. Browser tests were attempted and blocked by administrative URL policy before application load; not counted as passes. Benchmarks measure Node core and WASM, not browser UI or mobile performance. No independent code review, formal verification, real-device tests or vulnerability scanner results are claimed.
 
-Release criteria: remove PFX-04/05/06 blockers or explicitly revise product requirements, audit parser/AEAD composition and trust model, cross-browser real UI tests, rigorous property/fuzz tests, signed release + provenance and migration tools. Do not describe v0.1.0 as a verified high-security product. The core is a concrete implementation suitable for continuing development with synthetic data.
+The baseline release gates included resolving PFX-04/05/06, independent review of parsers, AEAD composition and the trust model, browser UI tests, expanded fuzzing, signed release provenance and migration tools. This baseline is suitable for development with synthetic data, not a production security claim.
 
 ## 0.2.0 review addendum
 

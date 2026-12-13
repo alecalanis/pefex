@@ -21,7 +21,7 @@ PEFEX exchanges files as one self-contained HTML with no recipient installation,
 
 ## GitHub Pages preparation
 
-The [Pages workflow](../.github/workflows/pages.yml) builds and verifies the standalone distribution from source. Publishing requires GitHub Pages configured for GitHub Actions and the repository variable `PEFEX_ENABLE_PAGES=true`. No deployment or hosted validation has been performed. The [publishing instructions](../README.md#github-pages-publishing) describe how to replace the README launch link with the confirmed Pages URL.
+The [Pages workflow](../.github/workflows/pages.yml) builds and verifies the standalone distribution from source. Publishing requires GitHub Pages configured for GitHub Actions and the repository variable `PEFEX_ENABLE_PAGES=true`. The Pages deployment succeeded, and the served HTML matched the local build byte for byte. The README links to the live app; see the [publishing instructions](../README.md#github-pages-publishing) for future deployments.
 
 ## Remaining release gates
 

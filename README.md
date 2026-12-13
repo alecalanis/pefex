@@ -1,18 +1,12 @@
 # PEFEX — Portable Encrypted File Exchange
 
-**TL;DR:** [Open PEFEX][pefex-app] in your browser, select files, enter a password, and click **Encrypt**. No account or installation needed. To use it offline, open **App → Download PEFEX** and save the standalone HTML.
+**[Open PEFEX][pefex-app]**
 
-[pefex-app]: #online-preview
-
-**Version 0.2.2 / format 1 — engineering preview, not production-approved.** Offline desktop end-to-end tests passed on Chromium, Firefox, and WebKit. Physical mobile compatibility and an independent security audit are still outstanding. Keep originals and credentials; test with disposable data.
-
-## Online preview
-
-The GitHub Pages preview is not published yet. [Build and open the standalone app locally](#quick-start) to try it now.
+[pefex-app]: https://alecalanis.github.io/pefex/pefex.html
 
 ## Quick start
 
-1. Run `npm run build` to generate `dist/pefex.html` locally and open it in a current desktop browser. Static HTTPS hosting is also possible; never trust a hosted copy simply because it is hosted. Prefer a verified local copy.
+1. [Open PEFEX][pefex-app] in a desktop browser. For offline use, select **App → Download PEFEX** and open the saved HTML. To build your own copy, run `npm run build` and open `dist/pefex.html`.
 2. On **Encrypt**, select one or more files (up to 32 MiB total), set a strong password, and click **Encrypt**. For a generated password, custom filename, extra layers, or a keyfile, use **Advanced**. Advanced settings do not change the quick Encrypt defaults.
 3. Download the encrypted `.pefex.html` file. The application calculates the SHA-256 and SHA-512 hashes over the **entire final HTML file**, not just the ciphertext. Expand **Checksums for independent verification** to download them separately. The wrapper filename is public and a single-file download may reuse the original basename. If the name is sensitive, use a neutral name in **Advanced** or rename the downloaded wrapper.
 4. Send the HTML as a file, and transmit the checksum and credentials via an authenticated independent channel. If mail software blocks active HTML attachments, use an approved file-transfer channel; do not bypass organizational security controls.
@@ -20,6 +14,8 @@ The GitHub Pages preview is not published yet. [Build and open the standalone ap
 6. For unknown code provenance, use the **Decrypt** tab in a separately trusted clean copy, or the Python recovery CLI. Otherwise open the received file, enter credentials, and download the recovered files. Each inner stage is authenticated before its explicit application component runs. Original files are offered only as downloads. A clean PEFEX application can be exported after the final layer; open that copy to encrypt or verify future files.
 
 ## What is implemented
+
+PEFEX 0.2.2 uses format 1. Desktop end-to-end tests passed on Chromium, Firefox, and WebKit. See the [security policy](SECURITY.md) for preview limitations.
 
 | Feature | Release 0.2.2 |
 |---|---|
@@ -64,7 +60,7 @@ The [Publish PEFEX to GitHub Pages workflow](.github/workflows/pages.yml) builds
 
 1. In the GitHub repository, choose **Settings → Pages → Build and deployment → Source → GitHub Actions**. See [GitHub's Pages setup guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 2. Under **Settings → Secrets and variables → Actions → Variables**, set the repository variable `PEFEX_ENABLE_PAGES` to `true`. Run the Pages workflow from `main` or push to `main`.
-3. Open the deployed `pefex.html` at the Pages URL reported by the workflow. Check that the **App** tab downloads an offline copy and that the served bytes match the recorded SHA-256. Then replace the `[pefex-app]` link target at the top of this README with the confirmed HTTPS app URL and remove the unpublished notice.
+3. Open the deployed `pefex.html` at the Pages URL reported by the workflow. Check that the **App** tab downloads an offline copy and that the served bytes match the recorded SHA-256. If the site moves, update the `[pefex-app]` link target at the top of this README to the new HTTPS app URL.
 
 Only enter credentials into a copy you trust. A checksum served alongside the app checks the bytes against that reference; it does not independently authenticate the publisher.
 

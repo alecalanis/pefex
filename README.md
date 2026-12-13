@@ -1,8 +1,14 @@
 # PEFEX — Portable Encrypted File Exchange
 
-**Encrypt anywhere. Decrypt anywhere.** An experimental open, portable HTML encryption container. No backend, account, CDN, installation, or runtime network dependency. The recipient needs a compatible browser and the agreed credentials; independent verification is optional and strongly recommended before entering secrets into received HTML.
+**TL;DR:** [Open PEFEX][pefex-app] in your browser, select files, enter a password, and click **Encrypt**. No account or installation needed. To use it offline, open **App → Download PEFEX** and save the standalone HTML.
+
+[pefex-app]: #online-preview
 
 **Version 0.2.2 / format 1 — engineering preview, not production-approved.** Offline desktop end-to-end tests passed on Chromium, Firefox, and WebKit. Physical mobile compatibility and an independent security audit are still outstanding. Keep originals and credentials; test with disposable data.
+
+## Online preview
+
+The GitHub Pages preview is not published yet. [Build and open the standalone app locally](#quick-start) to try it now.
 
 ## Quick start
 
@@ -51,6 +57,16 @@ npm run bench:trust
 ```
 
 The build is deterministic from the same source and vendored components. Encrypted containers are intentionally **not deterministic**: salts, nonce prefixes and padding come from the CSPRNG. No secret is included in the repository except explicitly public test passphrases.
+
+### GitHub Pages publishing
+
+The [Publish PEFEX to GitHub Pages workflow](.github/workflows/pages.yml) builds the standalone app, checks the recorded SHA-256, and deploys only the app and its checksum. It can publish from `main` after Pages is configured and explicitly enabled. No app build is committed to Git. Keep publishing disabled while the [public release gates](docs/HANDOFF.md#remaining-release-gates) are outstanding.
+
+1. In the GitHub repository, choose **Settings → Pages → Build and deployment → Source → GitHub Actions**. See [GitHub's Pages setup guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+2. Under **Settings → Secrets and variables → Actions → Variables**, set the repository variable `PEFEX_ENABLE_PAGES` to `true`. Run the Pages workflow from `main` or push to `main`.
+3. Open the deployed `pefex.html` at the Pages URL reported by the workflow. Check that the **App** tab downloads an offline copy and that the served bytes match the recorded SHA-256. Then replace the `[pefex-app]` link target at the top of this README with the confirmed HTTPS app URL and remove the unpublished notice.
+
+Only enter credentials into a copy you trust. A checksum served alongside the app checks the bytes against that reference; it does not independently authenticate the publisher.
 
 ### Independent recovery without executing received HTML
 

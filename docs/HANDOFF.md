@@ -19,6 +19,10 @@ PEFEX exchanges files as one self-contained HTML with no recipient installation,
 - The build uses checked-in vendor inputs and no network. Run the developer workflow in [README](../README.md) with Node 22.16.0 to reproduce the recorded digest. The [CI definition](../.github/workflows/ci.yml) is present locally but has not run on GitHub.
 - The 32 MiB input cap remains intentional. Node process RSS reached 444–447 MiB on the 32 MiB workloads. Real desktop timings are also recorded; neither measurement establishes mobile support or browser peak memory. See [benchmarks](../benchmarks/README.md).
 
+## GitHub Pages preparation
+
+The [Pages workflow](../.github/workflows/pages.yml) builds and verifies the standalone distribution from source. Publishing requires GitHub Pages configured for GitHub Actions and the repository variable `PEFEX_ENABLE_PAGES=true`. No deployment or hosted validation has been performed. The [publishing instructions](../README.md#github-pages-publishing) describe how to replace the README launch link with the confirmed Pages URL.
+
 ## Remaining release gates
 
 | Priority | Task | Acceptance criteria |

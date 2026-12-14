@@ -2,22 +2,24 @@
 
 **TL;DR:** [Open PEFEX][pefex-app] to encrypt and share files as a single HTML file that can be decrypted offline, with no account or installation needed.
 
+If you're new to PEFEX, try a round trip with a file you can replace: encrypt it, then use **Decrypt** to recover it. The [disclaimer](DISCLAIMER.md) and [security notes](SECURITY.md) explain what this public preview protects, how to handle received files, and what hasn't been tested yet.
+
 [pefex-app]: https://alecalanis.github.io/pefex/pefex.html
 
 ## Quick start
 
 1. [Open PEFEX][pefex-app] in a desktop browser. For offline use, select **App → Download PEFEX** and open the saved HTML. To build your own copy, run `npm run build` and open `dist/pefex.html`.
 2. On **Encrypt**, select one or more files (up to 32 MiB total), set a strong password, and click **Encrypt**. For a generated password, custom filename, extra layers, or a keyfile, use **Advanced**. Advanced settings do not change the quick Encrypt defaults.
-3. Download the encrypted `.pefex.html` file. The application calculates the SHA-256 and SHA-512 hashes over the **entire final HTML file**, not just the ciphertext. Expand **Checksums for independent verification** to download them separately. The wrapper filename is public and a single-file download may reuse the original basename. If the name is sensitive, use a neutral name in **Advanced** or rename the downloaded wrapper.
-4. Send the HTML as a file, and transmit the checksum and credentials via an authenticated independent channel. If mail software blocks active HTML attachments, use an approved file-transfer channel; do not bypass organizational security controls.
-5. The recipient can check the file in the **Verify** tab of a previously trusted PEFEX copy, `sha256sum`, or another independent hashing tool. The verifier also recognizes the exact outer HTML template of its own release. These checks are optional; unknown senders' HTML should not be executed.
-6. For unknown code provenance, use the **Decrypt** tab in a separately trusted clean copy, or the Python recovery CLI. Otherwise open the received file, enter credentials, and download the recovered files. Each inner stage is authenticated before its explicit application component runs. Original files are offered only as downloads. A clean PEFEX application can be exported after the final layer; open that copy to encrypt or verify future files.
+3. Click **Download encrypted file** to save the `.pefex.html` file. For optional verification, expand **Checksums for independent verification** to save hashes of the entire HTML file. The wrapper filename is public and may reuse the original basename. If the name is sensitive, choose a neutral name in **Advanced** or rename the downloaded file.
+4. Share the encrypted HTML as a file. Send the password, keyfile if used, and any checksum separately via a channel you and the recipient trust. Keep your original and password somewhere safe: there is no password reset.
+5. To receive a file, select **Decrypt** in a PEFEX copy you already trust, choose the received file, and enter the password. This reads the attachment as data without running its code. If you got a checksum separately through a trusted channel, you can compare it in **Verify**. A match confirms the file matches that checksum, not who sent it or whether its code is safe.
+6. If you trust the sender and how the file was made, you can also open the received HTML directly to decrypt it. An app exported from that file is still sender-supplied code; for future encryption or verification, use a copy you obtained independently.
 
 ## What is implemented
 
-PEFEX 0.2.2 uses format 1. Desktop end-to-end tests passed on Chromium, Firefox, and WebKit. See the [security policy](SECURITY.md) for preview limitations.
+PEFEX 0.2.3 is a public engineering preview using format 1. The [desktop browser test results](tests/browser-results-0.2.3.txt) cover Chromium, Firefox, and WebKit. Independent audit and physical mobile validation remain open.
 
-| Feature | Release 0.2.2 |
+| Feature | Release 0.2.3 |
 |---|---|
 | Single self-contained HTML app, no runtime network | Implemented; desktop E2E passed |
 | Multi-file archive, encrypted names, optional gzip and padding | Implemented and core-tested |
@@ -56,10 +58,10 @@ The build is deterministic from the same source and vendored components. Encrypt
 
 ### GitHub Pages publishing
 
-The [Publish PEFEX to GitHub Pages workflow](.github/workflows/pages.yml) builds the standalone app, checks the recorded SHA-256, and deploys only the app and its checksum. It can publish from `main` after Pages is configured and explicitly enabled. No app build is committed to Git. Keep publishing disabled while the [public release gates](docs/HANDOFF.md#remaining-release-gates) are outstanding.
+The [Publish PEFEX to GitHub Pages workflow](.github/workflows/pages.yml) builds the standalone app, checks the recorded SHA-256, and deploys only the app and its checksum. It publishes the current `main` commit only after the PEFEX checks for that commit pass and Pages is explicitly enabled. No app build is committed to Git. Publishing the preview does not satisfy the [production release gates](docs/HANDOFF.md#remaining-release-gates).
 
 1. In the GitHub repository, choose **Settings → Pages → Build and deployment → Source → GitHub Actions**. See [GitHub's Pages setup guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
-2. Under **Settings → Secrets and variables → Actions → Variables**, set the repository variable `PEFEX_ENABLE_PAGES` to `true`. Run the Pages workflow from `main` or push to `main`.
+2. Under **Settings → Secrets and variables → Actions → Variables**, set the repository variable `PEFEX_ENABLE_PAGES` to `true`. Push to `main` to trigger the checks; a successful run then triggers Pages.
 3. Open the deployed `pefex.html` at the Pages URL reported by the workflow. Check that the **App** tab downloads an offline copy and that the served bytes match the recorded SHA-256. If the site moves, update the `[pefex-app]` link target at the top of this README to the new HTTPS app URL.
 
 Only enter credentials into a copy you trust. A checksum served alongside the app checks the bytes against that reference; it does not independently authenticate the publisher.
@@ -76,7 +78,7 @@ This path requires Python and the listed crypto dependencies, but it never runs 
 
 ### Optional signatures
 
-Sign or verify complete file bytes in the clean app. Browser signing keys are session-only. For persistent encrypted private keys, use `reference/signature.py`; see [docs/SIGNATURES.md](docs/SIGNATURES.md). A signature is optional and its public key fingerprint must be obtained independently to establish signer trust. No publisher release key has been established.
+Use **Signatures** in the clean app to sign or verify the complete file bytes. Browser signing keys are session-only. For persistent encrypted private keys, use `reference/signature.py`; see the [signature guide](docs/SIGNATURES.md). A signature is optional and its public key fingerprint must be obtained independently to establish signer trust. No publisher release key has been established.
 
 ### Repository guide
 
@@ -87,6 +89,6 @@ Sign or verify complete file bytes in the clean app. Browser signing keys are se
 - `tests/`: Node core/security tests, independent Python tests, real Chromium, Firefox and WebKit E2E suite, test fixtures and actual logs.
 - `benchmarks/`: runnable end-to-end core benchmark, raw results, interpretation.
 - `reference/`: independent recovery implementation.
-- `.github/workflows/ci.yml`: proposed automated checks (not executed on GitHub here).
+- `.github/workflows/ci.yml`: core and desktop browser checks; Pages requires a successful run for the same commit.
 
-Read [SECURITY.md](SECURITY.md) before use, and [docs/HANDOFF.md](docs/HANDOFF.md) before extending this code. PEFEX is a working project name. Preliminary screening is complete; [formal trademark clearance remains pending](docs/SECURITY_REVIEW.md). PEFEX-specific code: MIT; embedded dependencies retain their upstream notices.
+See the [project handoff](docs/HANDOFF.md) before extending the code. PEFEX is a working project name. Preliminary screening is complete; [formal trademark clearance remains pending](docs/SECURITY_REVIEW.md). PEFEX-specific code is available under the [MIT License](LICENSE); embedded dependencies retain their upstream notices.

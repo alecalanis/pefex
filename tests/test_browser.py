@@ -336,6 +336,59 @@ class BrowserTests(unittest.TestCase):
         self.open_container(path)
         probe()
 
+    def test_disclaimer_and_licenses_available_offline(self):
+        p = self.page
+        disclaimer = p.locator('#app-disclaimer')
+        license_panel = p.locator('#app-license')
+        notices = [
+            'LICENSE',
+            'vendor/noble-ciphers/LICENSE',
+            'vendor/hash-wasm/LICENSE',
+            'vendor/hash-wasm/GO-CRYPTO-LICENSE',
+            'vendor/hash-wasm/GO-CRYPTO-PATENTS',
+            'vendor/hash-wasm/BLAKE2B-NOTICE',
+        ]
+
+        def verify_legal_links():
+            page_url = p.url
+            expect(disclaimer).to_be_hidden()
+            expect(license_panel).to_be_hidden()
+            expect(p.locator('#root .legal-panel')).to_have_count(0)
+
+            disclaimer_link = p.locator('#app-disclaimer-link')
+            expect(disclaimer_link).to_have_attribute('href', '#app-disclaimer')
+            disclaimer_link.click()
+            expect(p).to_have_url(page_url + '#app-disclaimer')
+            expect(disclaimer).to_be_visible()
+            expect(license_panel).to_be_hidden()
+            expect(disclaimer).to_contain_text('PEFEX is provided “as is” and “as available,”')
+            expect(disclaimer).to_contain_text('has not been independently audited')
+            disclaimer.get_by_role('link', name='Close disclaimer').click()
+            expect(disclaimer).to_be_hidden()
+
+            license_link = p.locator('#app-license-link')
+            expect(license_link).to_have_attribute('href', '#app-license')
+            license_link.click()
+            expect(p).to_have_url(page_url + '#app-license')
+            expect(disclaimer).to_be_hidden()
+            expect(license_panel).to_be_visible()
+            license_text = license_panel.locator('pre')
+            expect(license_text).to_be_visible()
+            rendered = license_text.text_content()
+            for notice in notices:
+                self.assertIn((ROOT / notice).read_text(encoding='utf-8').strip(), rendered)
+            license_panel.get_by_role('link', name='Close license').click()
+            expect(license_panel).to_be_hidden()
+
+        verify_legal_links()
+        path, _ = self.generate()
+        self.open_container(path)
+        verify_legal_links()
+        p.locator('#app-license-link').click()
+        self.enter(PASSPHRASE)
+        expect(p.locator('.outcome[data-tone=success]')).to_be_visible(timeout=TIMEOUT)
+        expect(license_panel).to_be_visible()
+
     def test_tab_keyboard_navigation_and_exclusive_choices(self):
         p = self.page
         quick = p.locator('#panel-encrypt')

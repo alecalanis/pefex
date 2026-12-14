@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3 — offline disclaimer and license
+
+- Add footer links to a plain-language disclaimer and the full license notices in the standalone app and newly generated containers. They work offline.
+- Clarify the suggested first use and trusted-copy decryption in the README. No crypto or format changes.
+
 ## 0.2.2 — simpler desktop workflows
 
 - Open to file, password, and Encrypt. Put expert options, Decrypt, Verify, Signatures, and App export in separate keyboard-accessible tabs.

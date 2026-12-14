@@ -1,19 +1,25 @@
 name: Publish PEFEX to GitHub Pages
 
 on:
-  push:
+  workflow_run:
+    workflows: [PEFEX checks]
+    types: [completed]
     branches: [main]
-  workflow_dispatch:
 
 permissions: {}
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' && vars.PEFEX_ENABLE_PAGES == 'true'
+    # Do not let a pull request, fork, or manual check run trigger publication.
+    if: >-
+      vars.PEFEX_ENABLE_PAGES == 'true' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.workflow.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_sha == github.sha
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -22,6 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
+          ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
@@ -43,13 +50,30 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    concurrency:
+      group: pages
+      queue: max
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Confirm the tested commit is still at main
+        id: freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [ "$main_sha" = "$TESTED_SHA" ]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::notice::Skipping deployment because the tested commit is no longer at main.'
+          fi
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        if: steps.freshness.outputs.current == 'true'
         id: deployment

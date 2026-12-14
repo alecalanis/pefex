@@ -1,10 +1,10 @@
 # Testing
 
-## Current 0.2.2 workflow
+## Current 0.2.3 workflow
 
 Run `npm run build && npm test` with Node 22+, Python 3.10+, cryptography, argon2-cffi and system libsodium. The Node suite generates synthetic fixtures used by direct Python tests. Run `npm run test:fuzz -- 10000` for the seeded, coverage-guided V8 parser exercise; it does not execute sender bytes or replace independent fuzzing. Shared malformed Argon2id headers are exercised in both readers. Argon2id known answers cover the PHC C reference test suite and an independent Python derivation at the default costs.
 
-Install Playwright 1.66.0 and set `PEFEX_BROWSER` to chromium, firefox, or webkit before each `npm run test:browser`. Tests use offline contexts and local-file navigation with normal browser security controls. The desktop [browser log](./browser-results-0.2.2.txt), [core log](./results-0.2.2.txt), and [deterministic rebuild log](./reproducibility-0.2.2.txt) record observed results. Physical mobile testing is unperformed.
+Install Playwright 1.66.0 and set `PEFEX_BROWSER` to chromium, firefox, or webkit before each `npm run test:browser`. Tests use offline contexts and local-file navigation with normal browser security controls. The desktop [browser log](./browser-results-0.2.3.txt), [core log](./results-0.2.3.txt), and [deterministic rebuild log](./reproducibility-0.2.3.txt) record observed results. Physical mobile testing is unperformed.
 
 ## Historical 0.1.0 evidence
 

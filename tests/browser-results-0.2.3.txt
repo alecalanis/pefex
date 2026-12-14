@@ -1,0 +1,55 @@
+PEFEX 0.2.3 offline file:// validation
+Ubuntu 24.04.5 / Python 3.12.3 / Playwright 1.66.0
+Chromium process sandbox enabled; no browser policy overrides.
+69c1444056b4a3965282dbc6304637c9feb176627c3b34cb379253a8b254b5df  dist/pefex.html
+PEFEX browser: chromium 160.0.8195.19
+test_csp_blocks_unapproved_inline_code_and_network (__main__.BrowserTests.test_csp_blocks_unapproved_inline_code_and_network) ... ok
+test_detached_signature (__main__.BrowserTests.test_detached_signature) ... ok
+test_disclaimer_and_licenses_available_offline (__main__.BrowserTests.test_disclaimer_and_licenses_available_offline) ... ok
+test_high_shared_and_individual (__main__.BrowserTests.test_high_shared_and_individual) ... ok
+test_outer_xchacha (__main__.BrowserTests.test_outer_xchacha) ... ok
+test_pbkdf2_writer_and_legacy_direct (__main__.BrowserTests.test_pbkdf2_writer_and_legacy_direct) ... ok
+test_quick_encrypt_keeps_defaults_after_advanced_changes (__main__.BrowserTests.test_quick_encrypt_keeps_defaults_after_advanced_changes) ... ok
+test_standard_wrong_password_keyfile_and_verifier (__main__.BrowserTests.test_standard_wrong_password_keyfile_and_verifier) ... ok
+test_tab_keyboard_navigation_and_exclusive_choices (__main__.BrowserTests.test_tab_keyboard_navigation_and_exclusive_choices) ... ok
+test_tampered_ciphertext (__main__.BrowserTests.test_tampered_ciphertext) ... ok
+test_trusted_recovery_migration_and_legacy (__main__.BrowserTests.test_trusted_recovery_migration_and_legacy) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 13.266s
+
+OK
+PEFEX browser: firefox 162.0
+test_csp_blocks_unapproved_inline_code_and_network (__main__.BrowserTests.test_csp_blocks_unapproved_inline_code_and_network) ... ok
+test_detached_signature (__main__.BrowserTests.test_detached_signature) ... ok
+test_disclaimer_and_licenses_available_offline (__main__.BrowserTests.test_disclaimer_and_licenses_available_offline) ... ok
+test_high_shared_and_individual (__main__.BrowserTests.test_high_shared_and_individual) ... ok
+test_outer_xchacha (__main__.BrowserTests.test_outer_xchacha) ... ok
+test_pbkdf2_writer_and_legacy_direct (__main__.BrowserTests.test_pbkdf2_writer_and_legacy_direct) ... ok
+test_quick_encrypt_keeps_defaults_after_advanced_changes (__main__.BrowserTests.test_quick_encrypt_keeps_defaults_after_advanced_changes) ... ok
+test_standard_wrong_password_keyfile_and_verifier (__main__.BrowserTests.test_standard_wrong_password_keyfile_and_verifier) ... ok
+test_tab_keyboard_navigation_and_exclusive_choices (__main__.BrowserTests.test_tab_keyboard_navigation_and_exclusive_choices) ... ok
+test_tampered_ciphertext (__main__.BrowserTests.test_tampered_ciphertext) ... ok
+test_trusted_recovery_migration_and_legacy (__main__.BrowserTests.test_trusted_recovery_migration_and_legacy) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 23.576s
+
+OK
+PEFEX browser: webkit 27.2
+test_csp_blocks_unapproved_inline_code_and_network (__main__.BrowserTests.test_csp_blocks_unapproved_inline_code_and_network) ... ok
+test_detached_signature (__main__.BrowserTests.test_detached_signature) ... ok
+test_disclaimer_and_licenses_available_offline (__main__.BrowserTests.test_disclaimer_and_licenses_available_offline) ... ok
+test_high_shared_and_individual (__main__.BrowserTests.test_high_shared_and_individual) ... ok
+test_outer_xchacha (__main__.BrowserTests.test_outer_xchacha) ... ok
+test_pbkdf2_writer_and_legacy_direct (__main__.BrowserTests.test_pbkdf2_writer_and_legacy_direct) ... ok
+test_quick_encrypt_keeps_defaults_after_advanced_changes (__main__.BrowserTests.test_quick_encrypt_keeps_defaults_after_advanced_changes) ... ok
+test_standard_wrong_password_keyfile_and_verifier (__main__.BrowserTests.test_standard_wrong_password_keyfile_and_verifier) ... ok
+test_tab_keyboard_navigation_and_exclusive_choices (__main__.BrowserTests.test_tab_keyboard_navigation_and_exclusive_choices) ... ok
+test_tampered_ciphertext (__main__.BrowserTests.test_tampered_ciphertext) ... ok
+test_trusted_recovery_migration_and_legacy (__main__.BrowserTests.test_trusted_recovery_migration_and_legacy) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 20.999s
+
+OK

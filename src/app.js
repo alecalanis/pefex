@@ -2,7 +2,7 @@
 async function startApp(bundle) {
   'use strict';
   const C=makeCore(), root=document.getElementById('root'), $=id=>document.getElementById(id);
-  const VERSION='0.2.2';
+  const VERSION='0.2.3';
   const standard='AES-256-GCM', xchacha='XChaCha20-Poly1305';
   const defaultCost={kdf:'Argon2id',kdfVersion:19,memoryKiB:65536,passes:3,lanes:4};
   const tools=[

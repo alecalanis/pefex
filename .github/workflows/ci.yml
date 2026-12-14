@@ -42,12 +42,20 @@ jobs:
 
   browser:
     name: Offline file round trips (${{ matrix.engine }})
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, firefox, webkit]
+        include:
+          # Keep Chromium sandboxing enabled; headless shell could not start
+          # its sandbox on the hosted Ubuntu 24.04 image.
+          - engine: chromium
+            runner: ubuntu-22.04
+          - engine: firefox
+            runner: ubuntu-24.04
+          - engine: webkit
+            runner: ubuntu-24.04
     env:
       PEFEX_BROWSER: ${{ matrix.engine }}
     steps:

@@ -1,6 +1,6 @@
 {
   "name": "pefex-local",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "Portable Encrypted File Exchange \u2014 experimental self-contained HTML container",
   "type": "module",

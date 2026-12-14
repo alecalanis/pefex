@@ -384,8 +384,14 @@ summary { color: var(--accent); cursor: pointer; font-weight: 650; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 small { display: block; }
 footer { margin-top: 1.35rem; padding: .2rem 0; overflow-wrap: anywhere; }
+.legal { width: min(100% - 3rem, 52rem); margin: 0 auto 2rem; }
+.legal-footer { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: 0; }
+.legal a { color: var(--accent); }
+.legal-panel:not(:target) { display: none; }
+.legal-panel { margin-top: .75rem; }
 @media (max-width: 39rem) {
   #root { width: calc(100% - 2rem); padding-top: 1.75rem; }
+  .legal { width: calc(100% - 2rem); }
   .app-header { margin-bottom: 1.1rem; }
   .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tabs button { min-height: 2.75rem; }
@@ -395,7 +401,27 @@ footer { margin-top: 1.35rem; padding: .2rem 0; overflow-wrap: anywhere; }
   .tabs button[aria-selected="true"], .segments input[type=radio]:checked + span { border: 2px solid Highlight; }
 }
 `;
-  async function html(script,payload=null,wasm=false){check(!/<\/script/i.test(script),'Unsafe inline source');const sh=b64(await hash(utf(script))),css=b64(await hash(utf(style)));const csp=`default-src 'none'; script-src 'sha256-${sh}' blob:${wasm?" 'wasm-unsafe-eval'":''}; style-src 'sha256-${css}'; connect-src 'none'; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'`; // WASM also needed for inner stages, even when outer layer uses AES.
-    return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><title>PEFEX — Portable Encrypted File Exchange</title><style>'+style+'</style></head><body><main id="root"></main><noscript>JavaScript is required.</noscript>'+(payload?'<script type="application/octet-stream" id="pefex-payload">'+b64(payload)+'</'+'script>':'')+'<script>'+script+'</'+'script></body></html>\n';}
+  function legalMarkup({disclaimer,notices}){
+    const escape=text=>text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const paragraphs=disclaimer.split(/\r?\n\s*\r?\n/).map(line=>'<p>'+escape(line)+'</p>').join('');
+    return `<div class="legal">
+      <footer class="legal-footer">
+        <a id="app-disclaimer-link" href="#app-disclaimer">Disclaimer</a>
+        <a id="app-license-link" href="#app-license">License</a>
+      </footer>
+      <section id="app-disclaimer" class="legal-panel" aria-labelledby="app-disclaimer-title" tabindex="-1">
+        <h2 id="app-disclaimer-title">Disclaimer</h2>
+        ${paragraphs}
+        <a href="#app-disclaimer-link">Close disclaimer</a>
+      </section>
+      <section id="app-license" class="legal-panel" aria-labelledby="app-license-title" tabindex="-1">
+        <h2 id="app-license-title">License and third-party notices</h2>
+        <pre>${escape(notices)}</pre>
+        <a href="#app-license-link">Close license</a>
+      </section>
+    </div>`;
+  }
+  async function html(script,payload=null,wasm=false,legal=null){check(!/<\/script/i.test(script),'Unsafe inline source');const sh=b64(await hash(utf(script))),css=b64(await hash(utf(style)));const csp=`default-src 'none'; script-src 'sha256-${sh}' blob:${wasm?" 'wasm-unsafe-eval'":''}; style-src 'sha256-${css}'; connect-src 'none'; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'`; // WASM also needed for inner stages, even when outer layer uses AES.
+    return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><title>PEFEX — Portable Encrypted File Exchange</title><style>'+style+'</style></head><body><main id="root"></main>'+(legal?legalMarkup(legal):'')+'<noscript>JavaScript is required.</noscript>'+(payload?'<script type="application/octet-stream" id="pefex-payload">'+b64(payload)+'</'+'script>':'')+'<script>'+script+'</'+'script></body></html>\n';}
   return {MAX,CHUNK,utf,str,fail,check,integer,concat,random,hex,hash,b64,un64,codeJSON,kdfLabel,layerInfo,cryptLayer,safeName,archive,openArchive,nextFrame,openNext,download,loadScript,html};
 }

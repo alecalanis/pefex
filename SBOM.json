@@ -1,12 +1,12 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "version": 4,
+  "version": 5,
   "metadata": {
     "component": {
       "type": "application",
       "name": "PEFEX",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "licenses": [
         {
           "license": {
@@ -89,7 +89,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "c2aa0e6e09adc243ac963cd7371dddf391a23973d56573307743e88d7631ef74"
+          "content": "69c1444056b4a3965282dbc6304637c9feb176627c3b34cb379253a8b254b5df"
         }
       ]
     }

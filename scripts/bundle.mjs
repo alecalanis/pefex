@@ -6,7 +6,7 @@ export const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'
 const read=p=>readFile(path.join(root,p),'utf8');
 
 export async function bundle() {
-  const [core, pack, stage, app, trust, trustUI, aead, argon, lockText, ...licenses] = await Promise.all([
+  const [core, pack, stage, app, trust, trustUI, aead, argon, lockText, disclaimerText, ...licenses] = await Promise.all([
     'src/core.js',
     'src/pack.js',
     'src/stage.js',
@@ -16,6 +16,7 @@ export async function bundle() {
     'vendor/noble-ciphers/pefex-xchacha.js',
     'vendor/hash-wasm/argon2.umd.min.js',
     'vendor/crypto-lock.json',
+    'DISCLAIMER.md',
     'LICENSE',
     'vendor/noble-ciphers/LICENSE',
     'vendor/hash-wasm/LICENSE',
@@ -38,5 +39,6 @@ export async function bundle() {
 ${argon}
     globalThis.pefexArgon2id = exports.argon2id;
   })();`;
-  return { core, pack, stage, app, trust, trustUI, aead, kdf, notices: licenses.join('\n\n') };
+  const disclaimer = disclaimerText.replace(/^# Disclaimer\r?\n/, '').trim();
+  return { core, pack, stage, app, trust, trustUI, aead, kdf, disclaimer, notices: licenses.join('\n\n') };
 }

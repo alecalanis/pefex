@@ -1,8 +1,13 @@
-# Project handoff — PEFEX 0.2.2
+# Project handoff — PEFEX 0.2.3
 
 ## Goal and constraints
 
 PEFEX exchanges files as one self-contained HTML with no recipient installation, backend, account, network or mandatory verifier. Each recursive stage authenticates before its explicit code runs; original files never execute automatically. The complete clean application is encrypted and recoverable by explicit export. A trusted clean copy or Python reader can recover data without executing sender code. A checksum, AEAD tag, or authenticated sender identity is not proof of safe code. Preserve format-1 PBKDF2 recovery, frozen fixtures and offline builds.
+
+## 0.2.3 disclaimer and licenses
+
+- The standalone app and newly generated containers expose offline **Disclaimer** and **License** footer links. The build embeds the [disclaimer](../DISCLAIMER.md), [MIT License](../LICENSE), and vendor notices. The recovery format and cryptography are unchanged; existing files retain their original interface.
+- See the [browser results](../tests/browser-results-0.2.3.txt), [core results](../tests/results-0.2.3.txt), and [deterministic rebuild](../tests/reproducibility-0.2.3.txt) for this build.
 
 ## 0.2.2 interface
 
@@ -16,14 +21,18 @@ PEFEX exchanges files as one self-contained HTML with no recipient installation,
 - Pinned Noble Ciphers 2.5.0 replaces the old Go XChaCha runtime without changing the wire algorithm. See [vendor provenance and notices](../vendor/README.md), the [crypto lock](../vendor/crypto-lock.json) and [SBOM](../SBOM.json). Git baseline 3738ef2 preserves the old build and historical logs.
 - Offline local-file E2E: 8/8 each on Chromium 160.0.8195.19, Firefox 162.0 and WebKit 27.2 (Playwright 1.66.0 on Ubuntu 24.04.5). Verified authenticated layer transitions, wrong-password and keyfile retries, mixed KDFs, CSP blocking, download checks, migration re-open and detached signatures. Chromium's process sandbox was enabled. See [browser log](../tests/browser-results-0.2.1.txt). No physical mobile or hosted CI run.
 - Core and Python checks cover independent XChaCha and Argon2id known answers, mixed-KDF and legacy recovery, malformed shared inputs, and cross-language detached signatures. A seeded coverage-guided JS parser run supplements the fixed tests. See [core log](../tests/results-0.2.1.txt).
-- The build uses checked-in vendor inputs and no network. Run the developer workflow in [README](../README.md) with Node 22.16.0 to reproduce the recorded digest. The [CI definition](../.github/workflows/ci.yml) is present locally but has not run on GitHub.
+- The build uses checked-in vendor inputs and no network. Run the developer workflow in [README](../README.md) with Node 22.16.0 to reproduce the recorded digest.
 - The 32 MiB input cap remains intentional. Node process RSS reached 444–447 MiB on the 32 MiB workloads. Real desktop timings are also recorded; neither measurement establishes mobile support or browser peak memory. See [benchmarks](../benchmarks/README.md).
 
-## GitHub Pages preparation
+## GitHub Pages and CI
 
-The [Pages workflow](../.github/workflows/pages.yml) builds and verifies the standalone distribution from source. Publishing requires GitHub Pages configured for GitHub Actions and the repository variable `PEFEX_ENABLE_PAGES=true`. The Pages deployment succeeded, and the served HTML matched the local build byte for byte. The README links to the live app; see the [publishing instructions](../README.md#github-pages-publishing) for future deployments.
+The [CI definition](../.github/workflows/ci.yml) covers the core and desktop browser matrix. In the first hosted runs, core, Firefox and WebKit passed on the reviewed commit, but Chromium could not find a usable sandbox. The Chromium job now targets Ubuntu 22.04 with sandboxing still enabled; confirm the runner change on the next hosted run. The same application digest and all 10 sandboxed Chromium tests passed locally after the workflow change.
+
+The [Pages workflow](../.github/workflows/pages.yml) builds and verifies the standalone distribution from source. Publishing requires GitHub Pages configured for GitHub Actions and the repository variable `PEFEX_ENABLE_PAGES=true`. The initial Pages deployment succeeded, and the served HTML matched the local build byte for byte. Future preview deployments require successful checks for the same current main commit. The README links to the live app; see the [publishing instructions](../README.md#github-pages-publishing) for future deployments.
 
 ## Remaining release gates
+
+These apply to production release or claims of production suitability; the live site is an engineering preview. Independent audit, mobile testing, signing and name clearance are still open.
 
 | Priority | Task | Acceptance criteria |
 |---|---|---|
